@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="Iris.SearchBar"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- La grande barre de recherche en haut (comme Google Photos), avec ses filtres. -->
+    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+        <ComboBox x:Name="ModeBox" SelectedIndex="0" Width="150" VerticalAlignment="Center" AutomationProperties.Name="Type de recherche"
+                  ToolTipService.ToolTip="Où chercher le texte tapé">
+            <x:String>Contexte</x:String>
+            <x:String>Nom du fichier</x:String>
+            <x:String>Description</x:String>
+            <x:String>Texte dans l'image</x:String>
+            <x:String>Chemin complet</x:String>
+        </ComboBox>
+        <AutoSuggestBox x:Name="Box" Width="420" PlaceholderText="Rechercher : « chien à la plage », « anniversaire »…"
+                        QueryIcon="Find" QuerySubmitted="OnSubmitted" TextChanged="OnTyping" AutomationProperties.Name="Rechercher dans les photos" />
+        <Button x:Name="FiltersButton" Content="Filtres" AutomationProperties.Name="Filtres de recherche">
+            <Button.Flyout>
+                <Flyout x:Name="FiltersFlyout" Opening="OnFiltersOpening" Placement="BottomEdgeAlignedRight">
+                    <StackPanel Width="300" Spacing="10">
+                        <ComboBox x:Name="PersonBox" Header="Personne" PlaceholderText="Tout le monde" HorizontalAlignment="Stretch" />
+                        <AutoSuggestBox x:Name="CityBox" Header="Ville" PlaceholderText="ex. Paris" TextChanged="OnCityTyping" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <CalendarDatePicker x:Name="FromBox" Language="fr-FR" FirstDayOfWeek="Monday" Header="Du" Width="146" PlaceholderText="début" />
+                            <CalendarDatePicker x:Name="ToBox" Language="fr-FR" FirstDayOfWeek="Monday" Header="Au" Width="146" PlaceholderText="fin" />
+                        </StackPanel>
+                        <ComboBox x:Name="MakeBox" Header="Appareil" PlaceholderText="Tous" HorizontalAlignment="Stretch" />
+                        <TextBox x:Name="OcrBox" Header="Texte dans l'image" PlaceholderText="ex. facture" />
+                        <ComboBox x:Name="TypeBox" Header="Type" SelectedIndex="0" HorizontalAlignment="Stretch">
+                            <x:String>Photos et vidéos</x:String>
+                            <x:String>Photos</x:String>
+                            <x:String>Vidéos</x:String>
+                        </ComboBox>
+                        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                            <Button Content="Effacer" Click="OnClear" />
+                            <Button Content="Rechercher" Style="{StaticResource AccentButtonStyle}" Click="OnApply" />
+                        </StackPanel>
+                    </StackPanel>
+                </Flyout>
+            </Button.Flyout>
+        </Button>
+    </StackPanel>
+</UserControl>

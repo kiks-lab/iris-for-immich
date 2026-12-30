@@ -1,0 +1,53 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- Paquet .msix d'Iris (utilisé seulement par « .\iris.ps1 paquet »). -->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap uap5 rescap">
+
+  <!-- Publisher doit être exactement le nom du certificat qui signe le paquet. -->
+  <Identity Name="kiks-lab.Iris" Publisher="CN=kiks-lab (Iris)" Version="1.12.0.0" />
+
+  <Properties>
+    <DisplayName>Iris</DisplayName>
+    <PublisherDisplayName>kiks-lab</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="fr-FR" />
+  </Resources>
+
+  <Applications>
+    <Application Id="App" Executable="$targetnametoken$.exe" EntryPoint="$targetentrypoint$">
+      <uap:VisualElements
+        DisplayName="Iris"
+        Description="Tes photos Immich, comme une vraie appli Photos."
+        BackgroundColor="transparent"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" />
+        <uap:SplashScreen Image="Assets\SplashScreen.png" />
+      </uap:VisualElements>
+      <Extensions>
+        <!-- « Lancer Iris avec Windows » (Paramètres d'Iris) : désactivé tant qu'on ne l'allume pas. -->
+        <uap5:Extension Category="windows.startupTask" Executable="Iris.exe" EntryPoint="Windows.FullTrustApplication">
+          <uap5:StartupTask TaskId="IrisDemarrage" Enabled="false" DisplayName="Iris" />
+        </uap5:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <Capability Name="internetClient" />
+    <!-- Pour joindre le serveur sur le réseau de la maison (192.168.x.x). -->
+    <Capability Name="privateNetworkClientServer" />
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

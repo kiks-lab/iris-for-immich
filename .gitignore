@@ -1,0 +1,9 @@
+.outils/dotnet/
+.outils/nuget/
+.outils/nuget-http/
+.outils/home/
+bin/
+obj/
+Paquet/
+.outils/prive/
+.outils/sauvegarde.txt

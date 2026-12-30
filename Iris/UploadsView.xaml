@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="Iris.UploadsView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Iris">
+
+    <Grid Padding="28,20,28,20" RowSpacing="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <StackPanel Orientation="Horizontal" Spacing="12">
+            <TextBlock Text="Envois" Style="{StaticResource TitleTextBlockStyle}" />
+            <Button Content="Choisir des photos…" Click="OnPickFiles" Style="{StaticResource AccentButtonStyle}" VerticalAlignment="Center" />
+            <Button Content="Choisir un dossier…" Click="OnPickFolder" VerticalAlignment="Center" />
+            <Button x:Name="RetryButton" Content="Réessayer" Click="OnRetry" VerticalAlignment="Center" Visibility="Collapsed"
+                    ToolTipService.ToolTip="Renvoie toutes les photos en erreur" />
+            <Button Content="Effacer les envois terminés" Click="OnClearDone" VerticalAlignment="Center" />
+        </StackPanel>
+        <StackPanel Grid.Row="1" Spacing="8">
+        <InfoBar x:Name="NoteBar" IsClosable="False" Severity="Warning" />
+        <InfoBar x:Name="SkippedBar" IsClosable="True" Severity="Informational" CloseButtonClick="OnSkippedClosed" />
+        <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"
+                   Text="Tu peux aussi glisser des photos ou des dossiers n'importe où sur la fenêtre d'Iris, ou les coller (Ctrl+V). Les photos déjà sur le serveur sont reconnues et sautées. Clique sur une photo envoyée pour la voir dans la photothèque ; toutes les photos arrivées dans Immich sont aussi dans Importations." />
+        </StackPanel>
+        <ListView x:Name="List" Grid.Row="2" SelectionMode="None" IsItemClickEnabled="True" ItemClick="OnItemClick" ContextRequested="OnItemMenu">
+            <ListView.ItemTemplate>
+                <DataTemplate x:DataType="local:UploadItem">
+                    <Grid Padding="0,6" ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Grid.Column="1" Text="{x:Bind Status, Mode=OneWay}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </Grid>
+                </DataTemplate>
+            </ListView.ItemTemplate>
+        </ListView>
+    </Grid>
+</UserControl>

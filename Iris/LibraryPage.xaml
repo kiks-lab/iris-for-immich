@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="Iris.LibraryPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Iris">
+
+    <!-- Fenêtre étroite : le menu se réduit à ses icônes, pour laisser la place aux boutons des photos cochées. -->
+    <NavigationView x:Name="Nav" PaneDisplayMode="Auto" CompactModeThresholdWidth="0" ExpandedModeThresholdWidth="800" IsSettingsVisible="True"
+                    IsBackButtonVisible="Collapsed" OpenPaneLength="220"
+                    KeyboardAcceleratorPlacementMode="Hidden" ItemInvoked="OnNavInvoked" AllowDrop="True" DragOver="OnDragOver" Drop="OnDrop">
+        <NavigationView.KeyboardAccelerators>
+            <KeyboardAccelerator Key="V" Modifiers="Control" Invoked="OnPasteKey" />
+        </NavigationView.KeyboardAccelerators>
+        <NavigationView.MenuItems>
+            <NavigationViewItem x:Name="TimelineItem" Content="Photothèque" Icon="Pictures" Tag="timeline" />
+            <NavigationViewItem Content="Importations" Tag="imports">
+                <NavigationViewItem.Icon><FontIcon Glyph="&#xE8B5;" /></NavigationViewItem.Icon>
+            </NavigationViewItem>
+            <NavigationViewItem Content="Vues récemment" Tag="recent">
+                <NavigationViewItem.Icon><FontIcon Glyph="&#xE823;" /></NavigationViewItem.Icon>
+            </NavigationViewItem>
+            <NavigationViewItem Content="Favoris" Tag="favorites">
+                <NavigationViewItem.Icon><FontIcon Glyph="&#xEB51;" /></NavigationViewItem.Icon>
+            </NavigationViewItem>
+            <NavigationViewItem Content="Personnes" Icon="People" Tag="people" />
+            <NavigationViewItem x:Name="AlbumsItem" Content="Albums" Tag="albums">
+                <NavigationViewItem.Icon><FontIcon Glyph="&#xE8F1;" /></NavigationViewItem.Icon>
+            </NavigationViewItem>
+            <NavigationViewItem Content="Lieux" Tag="places">
+                <NavigationViewItem.Icon><FontIcon Glyph="&#xE707;" /></NavigationViewItem.Icon>
+            </NavigationViewItem>
+            <NavigationViewItem x:Name="MapItem" Content="Carte" Tag="map">
+                <NavigationViewItem.Icon><FontIcon Glyph="&#xE774;" /></NavigationViewItem.Icon>
+            </NavigationViewItem>
+            <NavigationViewItem x:Name="TagsItem" Content="Étiquettes" Tag="tags">
+                <NavigationViewItem.Icon><FontIcon Glyph="&#xE8EC;" /></NavigationViewItem.Icon>
+            </NavigationViewItem>
+            <NavigationViewItem Content="Au hasard" Tag="random">
+                <NavigationViewItem.Icon><FontIcon Glyph="&#xE8B1;" /></NavigationViewItem.Icon>
+            </NavigationViewItem>
+            <NavigationViewItem Content="Types de médias" SelectsOnInvoked="False">
+                <NavigationViewItem.Icon><FontIcon Glyph="&#xE8B9;" /></NavigationViewItem.Icon>
+                <NavigationViewItem.MenuItems>
+                    <NavigationViewItem Content="Vidéos" Tag="videos">
+                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE714;" /></NavigationViewItem.Icon>
+                    </NavigationViewItem>
+                    <NavigationViewItem Content="Photos animées" Tag="motion">
+                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE8B2;" /></NavigationViewItem.Icon>
+                    </NavigationViewItem>
+                </NavigationViewItem.MenuItems>
+            </NavigationViewItem>
+            <NavigationViewItem Content="Partages" Tag="shares">
+                <NavigationViewItem.Icon><FontIcon Glyph="&#xE72D;" /></NavigationViewItem.Icon>
+            </NavigationViewItem>
+            <NavigationViewItemSeparator />
+            <NavigationViewItem x:Name="ArchiveItem" Content="Archive" Tag="archive">
+                <NavigationViewItem.Icon><FontIcon Glyph="&#xE7B8;" /></NavigationViewItem.Icon>
+            </NavigationViewItem>
+            <NavigationViewItem Content="Dossier verrouillé" Tag="locked">
+                <NavigationViewItem.Icon><FontIcon Glyph="&#xE72E;" /></NavigationViewItem.Icon>
+            </NavigationViewItem>
+            <NavigationViewItem Content="Gros fichiers" Tag="large">
+                <NavigationViewItem.Icon><FontIcon Glyph="&#xEDA2;" /></NavigationViewItem.Icon>
+            </NavigationViewItem>
+            <NavigationViewItem Content="Doublons" Tag="duplicates">
+                <NavigationViewItem.Icon><FontIcon Glyph="&#xE8C8;" /></NavigationViewItem.Icon>
+            </NavigationViewItem>
+            <NavigationViewItem Content="Corbeille" Icon="Delete" Tag="trash" />
+        </NavigationView.MenuItems>
+        <NavigationView.FooterMenuItems>
+            <NavigationViewItem x:Name="UploadsItem" Content="Envois" Tag="uploads">
+                <NavigationViewItem.Icon><FontIcon Glyph="&#xE898;" /></NavigationViewItem.Icon>
+            </NavigationViewItem>
+            <NavigationViewItem x:Name="LogoutItem" Content="Se déconnecter" Icon="BlockContact" Tag="logout" SelectsOnInvoked="False" />
+        </NavigationView.FooterMenuItems>
+
+        <Grid>
+            <local:FriseView x:Name="Frise" />
+            <local:CardsView x:Name="Albums" Visibility="Collapsed" />
+            <local:CardsView x:Name="People" Visibility="Collapsed" />
+            <local:CardsView x:Name="Places" Visibility="Collapsed" />
+            <local:CardsView x:Name="Tags" Visibility="Collapsed" />
+            <local:MapView x:Name="Map" Visibility="Collapsed" />
+            <local:SharesView x:Name="Shares" Visibility="Collapsed" />
+            <local:UploadsView x:Name="Uploads" Visibility="Collapsed" />
+            <local:SettingsView x:Name="Settings" Visibility="Collapsed" />
+        </Grid>
+    </NavigationView>
+</Page>

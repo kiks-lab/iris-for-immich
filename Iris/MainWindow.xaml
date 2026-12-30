@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="Iris.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Iris"
+    Title="Iris">
+    <Window.SystemBackdrop>
+        <MicaBackdrop />
+    </Window.SystemBackdrop>
+
+    <Grid KeyboardAcceleratorPlacementMode="Hidden">
+        <Grid.KeyboardAccelerators>
+            <KeyboardAccelerator Modifiers="Control" Key="F" Invoked="OnFindKey" />
+        </Grid.KeyboardAccelerators>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <TitleBar x:Name="AppTitleBar" Title="Iris">
+            <TitleBar.IconSource>
+                <ImageIconSource ImageSource="Assets/Iris.png" />
+            </TitleBar.IconSource>
+            <TitleBar.Content>
+                <local:SearchBar x:Name="Search" Visibility="Collapsed" />
+            </TitleBar.Content>
+        </TitleBar>
+        <!-- En http sur un réseau pas encore reconnu -->
+        <InfoBar x:Name="NetworkBar" Grid.Row="1" Severity="Warning" IsOpen="False">
+            <InfoBar.ActionButton>
+                <Button x:Name="NetworkButton" Content="Je suis chez moi" Click="OnTrustNetwork" />
+            </InfoBar.ActionButton>
+        </InfoBar>
+        <Frame x:Name="RootFrame" Grid.Row="2" />
+        <local:Viewer x:Name="ViewerOverlay" Grid.Row="2" />
+        <!-- Travail un peu long (export) : visible partout, sans rien bloquer -->
+        <Border x:Name="WorkPanel" Grid.Row="2" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,72,24"
+                Padding="16,12" CornerRadius="8" BorderThickness="1" BorderBrush="{ThemeResource SurfaceStrokeColorDefaultBrush}"
+                Background="{ThemeResource SolidBackgroundFillColorBaseBrush}">
+            <Grid Width="320" ColumnSpacing="12" RowSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <TextBlock x:Name="WorkText" VerticalAlignment="Center" TextWrapping="Wrap" />
+                <Button x:Name="WorkButton" Grid.Column="1" Click="OnStopWork" />
+                <ProgressBar x:Name="WorkBar" Grid.Row="1" Grid.ColumnSpan="2" Maximum="1" />
+            </Grid>
+        </Border>
+    </Grid>
+</Window>
