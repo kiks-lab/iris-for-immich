@@ -6,10 +6,10 @@ Iris montre ta photothèque Immich dans une appli faite pour Windows (WinUI 3, C
 
 **[Télécharger la dernière version](https://github.com/kiks-lab/iris-for-immich/releases/latest)** (Windows 10 et 11, 64 bits, rien à installer)
 
-![Un album ouvert dans Iris](docs/album.jpg)
+![Un album ouvert dans Iris](docs/album.fr.jpg)
 
 > **À savoir avant de commencer**
-> - L'interface est **seulement en français** pour l'instant.
+> - Iris parle **français et anglais**. Elle suit la langue de Windows ; tu peux en changer dans les Paramètres.
 > - C'est un projet personnel, partagé tel quel.
 > - Iris n'est ni faite ni approuvée par l'équipe d'Immich.
 > - Garde une sauvegarde de tes photos, comme [Immich le conseille](https://docs.immich.app/administration/backup-and-restore).
@@ -25,7 +25,7 @@ Iris montre ta photothèque Immich dans une appli faite pour Windows (WinUI 3, C
 - **Ranger** : doublons, photos similaires, corbeille, dossier verrouillé.
 - **Gérer** : liens de partage et clés API.
 
-![La page Albums](docs/albums.jpg)
+![La page Albums](docs/albums.fr.jpg)
 
 ## Ce qu'il faut
 

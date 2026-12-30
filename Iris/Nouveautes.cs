@@ -5,9 +5,43 @@ namespace Iris;
 /// La liste des nouveautés, montrée une fois après chaque mise à jour (et dans Paramètres).
 static class Nouveautes
 {
-    public const string Version = "1.12.0";
+    public const string Version = "1.13.0";
+
+    // L'anglais commence à la première version publiée ; l'histoire d'avant reste en français.
+    const string English = """
+        Version 1.13.0: Iris speaks English.
+        • Iris follows the language of Windows: French on a French PC, English everywhere else.
+        • To choose it yourself: Settings → Iris → Language.
+
+        Version 1.12.0: your account is better protected.
+        • One question at first launch: “I am at home”. Over http (no encryption), Iris sends nothing on a network you have not recognised.
+        • Anywhere else, it uses your public https address. The home backup waits.
+        • Sign-in and Settings: Iris warns you before sending anything without encryption.
+        • Videos: your sign-in token is no longer written in their address.
+        • Settings → Account and server: “Forget these networks”.
+
+        Version 1.11.0: manage your albums like folders.
+        • Tick several albums (circle at the top left, Ctrl+click, Shift+click, Ctrl+A) to merge, export or delete them in one go.
+        • Right-click an album to merge it into another one, duplicate it or pin it to the menu on the left.
+        • Drop photos onto a pinned album to add them.
+        • Albums page: find an album by name, sort by date, name or number of photos.
+        • In an album, right-click photos → “Move to another album”.
+        • Trash: “Empty trash…” deletes everything for good, after asking you.
+
+        Version 1.10.0: manage your albums, people and API keys without leaving Iris.
+        • Albums: right-click to rename (F2), describe, share, export the whole album or delete it (Delete). The photos stay. In an open album: the “…” button.
+        • In an album, right-click a photo → “Use as album cover”.
+        • People: right-click to name, merge or hide. “Show hidden people” lets you undo it.
+        • Right-click also works on places, tags, shared links, uploads and backed-up folders.
+        • Settings → API keys: see your keys, create one, choose what it can do, rename or delete it.
+        • Trash: “Restore all…” button.
+        """;
 
     const string Text = """
+        Version 1.13.0 : Iris parle aussi anglais.
+        • Iris suit la langue de Windows : français sur un PC en français, anglais ailleurs.
+        • Pour choisir toi-même : Paramètres → Iris → Langue.
+
         Version 1.12.0 : Iris protège mieux ton compte.
         • Au premier lancement, une question : « Je suis chez moi ». En http (sans chiffrement), Iris n'envoie rien sur un réseau que tu n'as pas reconnu.
         • Ailleurs, elle passe par ton adresse publique en https. La sauvegarde à la maison attend.
@@ -178,8 +212,8 @@ static class Nouveautes
 
     public static Task ShowAsync() => new ContentDialog
     {
-        Title = "Quoi de neuf dans Iris",
-        Content = new ScrollViewer { Content = new TextBlock { Text = Text, TextWrapping = Microsoft.UI.Xaml.TextWrapping.Wrap }, MaxHeight = 480 },
+        Title = Tr("Quoi de neuf dans Iris", "What's new in Iris"),
+        Content = new ScrollViewer { Content = new TextBlock { Text = Tr(Text, English), TextWrapping = Microsoft.UI.Xaml.TextWrapping.Wrap }, MaxHeight = 480 },
         CloseButtonText = "OK",
         XamlRoot = MainWindow.Instance.Content.XamlRoot,
         RequestedTheme = Dialogs.Theme,

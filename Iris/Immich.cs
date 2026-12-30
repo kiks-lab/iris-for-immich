@@ -162,9 +162,9 @@ public sealed class Immich
     }
 
     static string Silent(string? unknown, string? moved) =>
-        moved is not null ? $"Cette adresse renvoie vers {moved} : écris cette adresse-là, avec « https:// »."
-        : unknown is not null ? "Rien n'a été envoyé : cette adresse n'est pas chiffrée et ce réseau n'est pas de confiance."
-        : "Aucun serveur ne répond à cette adresse. Vérifie l'adresse et le réseau.";
+        moved is not null ? Tr($"Cette adresse renvoie vers {moved} : écris cette adresse-là, avec « https:// ».", $"This address redirects to {moved}: type that address instead, with “https://”.")
+        : unknown is not null ? Tr("Rien n'a été envoyé : cette adresse n'est pas chiffrée et ce réseau n'est pas de confiance.", "Nothing was sent: this address is not encrypted and this network is not trusted.")
+        : Tr("Aucun serveur ne répond à cette adresse. Vérifie l'adresse et le réseau.", "No server answers at this address. Check the address and the network.");
 
     /// null si Immich répond à cette adresse ; sinon ce qui ne va pas.
     public static async Task<string?> ProblemAsync(string url) =>
@@ -207,9 +207,9 @@ public sealed class Immich
         using var http = Reseau.Client(url, TimeSpan.FromSeconds(30)); // la garde revérifie avant le mot de passe
         var res = await http.PostAsJsonAsync(url + "/api/auth/login", new { email, password });
         if (res.StatusCode == HttpStatusCode.Unauthorized)
-            throw new IrisException("E-mail ou mot de passe incorrect.");
+            throw new IrisException(Tr("E-mail ou mot de passe incorrect.", "Wrong email or password."));
         if (!res.IsSuccessStatusCode)
-            throw new IrisException($"Le serveur a refusé la connexion (erreur {(int)res.StatusCode}).");
+            throw new IrisException(Tr($"Le serveur a refusé la connexion (erreur {(int)res.StatusCode}).", $"The server refused the sign-in (error {(int)res.StatusCode})."));
         var token = (await res.Content.ReadFromJsonAsync<LoginResult>(Json))!.AccessToken;
 
         // Le jeton va dans le coffre de Windows ; le fichier ne garde que les adresses et l'e-mail.
@@ -321,7 +321,7 @@ public sealed class Immich
         var res = await (await Http()).SendAsync(new HttpRequestMessage(method, path) { Content = body is null ? null : JsonContent.Create(body) });
         if (res.StatusCode == HttpStatusCode.Unauthorized) throw new SessionExpiredException();
         if (!res.IsSuccessStatusCode)
-            throw new IrisException($"Le serveur a refusé l'opération (erreur {(int)res.StatusCode}).");
+            throw new IrisException(Tr($"Le serveur a refusé l'opération (erreur {(int)res.StatusCode}).", $"The server refused the operation (error {(int)res.StatusCode})."));
         return res;
     }
 
@@ -408,9 +408,9 @@ public sealed class Immich
         if (res.StatusCode == HttpStatusCode.Unauthorized) throw new SessionExpiredException();
         if (res.StatusCode == HttpStatusCode.RequestEntityTooLarge)
             throw new IrisException(urls.Any(IsHome)
-                ? "Plus de 100 Mo : l'adresse publique refuse les fichiers aussi gros. Envoie-le quand le PC est à la maison."
-                : "Plus de 100 Mo : l'adresse publique refuse les fichiers aussi gros. Ajoute l'adresse de la maison dans Paramètres → Compte et serveur.");
-        if (!res.IsSuccessStatusCode) throw new IrisException($"Refusé par le serveur (erreur {(int)res.StatusCode}).");
+                ? Tr("Plus de 100 Mo : l'adresse publique refuse les fichiers aussi gros. Envoie-le quand le PC est à la maison.", "Over 100 MB: the public address refuses files this large. Upload it when the PC is at home.")
+                : Tr("Plus de 100 Mo : l'adresse publique refuse les fichiers aussi gros. Ajoute l'adresse de la maison dans Paramètres → Compte et serveur.", "Over 100 MB: the public address refuses files this large. Add your home address in Settings → Account and server."));
+        if (!res.IsSuccessStatusCode) throw new IrisException(Tr($"Refusé par le serveur (erreur {(int)res.StatusCode}).", $"Refused by the server (error {(int)res.StatusCode})."));
         var result = (await res.Content.ReadFromJsonAsync<UploadResult>(Json, ct))!;
         return (result.Status != "duplicate", result.Id);
     }
@@ -521,7 +521,7 @@ public sealed class Immich
         }
         if (smart) // classée par pertinence : les 250 meilleures suffisent
         {
-            var res = await Send(HttpMethod.Post, "search/smart", new { query = q.Text, language = "fr", size = 250, filter });
+            var res = await Send(HttpMethod.Post, "search/smart", new { query = q.Text, language = En ? "en" : "fr", size = 250, filter });
             return (await res.Content.ReadFromJsonAsync<SearchResult>(Json))!.Assets.Items;
         }
         return await FilterAsync(filter);
@@ -613,7 +613,7 @@ public sealed class Immich
     public async Task SetupPinAsync(string pin)
     {
         var res = await (await Http()).PostAsJsonAsync("auth/pin-code", new { pinCode = pin });
-        if (!res.IsSuccessStatusCode) throw new IrisException($"Code refusé par le serveur (erreur {(int)res.StatusCode}) : il faut 6 chiffres.");
+        if (!res.IsSuccessStatusCode) throw new IrisException(Tr($"Code refusé par le serveur (erreur {(int)res.StatusCode}) : il faut 6 chiffres.", $"PIN refused by the server (error {(int)res.StatusCode}): it must be 6 digits."));
     }
 
     /// Faux si le code est faux (sans déconnecter Iris : un mauvais code n'est pas une session expirée).
@@ -694,8 +694,8 @@ public sealed class Immich
 }
 
 public class IrisException(string message) : Exception(message);
-public class SessionExpiredException() : IrisException("La session a expiré : reconnecte-toi.");
-public class OfflineException(string message = "Le serveur ne répond pas. Vérifie le réseau.") : IrisException(message);
+public class SessionExpiredException() : IrisException(Tr("La session a expiré : reconnecte-toi.", "Your session has expired: sign in again."));
+public class OfflineException(string? message = null) : IrisException(message ?? Tr("Le serveur ne répond pas. Vérifie le réseau.", "The server is not responding. Check the network."));
 
 /// Ce qu'Iris garde sur le PC à propos des photos d'un compte : vignettes, originaux, « vues récemment », frise.
 static class Traces
@@ -734,16 +734,16 @@ static class Erreur
     /// Le serveur est injoignable ou la liaison a été coupée (à distinguer d'un refus du serveur).
     public static bool IsNetwork(Exception ex) => ex is OfflineException or HttpRequestException { StatusCode: null } or HttpIOException or TaskCanceledException;
 
-    /// Le message d'une erreur, en français (ceux de .NET sont en anglais).
+    /// Le message d'une erreur, dans la langue d'Iris (ceux de .NET sont en anglais).
     public static string Text(Exception ex) => ex switch
     {
         IrisException => ex.Message,
-        HttpRequestException { StatusCode: { } code } => $"Le serveur a refusé la demande (erreur {(int)code}).",
-        HttpRequestException or HttpIOException or TaskCanceledException => "Le serveur ne répond pas. Vérifie le réseau.",
-        UnauthorizedAccessException => "Windows refuse l'accès au fichier ou au dossier.",
-        FileNotFoundException or DirectoryNotFoundException => "Le fichier n'est plus là.",
-        IOException { HResult: unchecked((int)0x80070070) } => "Le disque est plein.",
-        IOException { HResult: unchecked((int)0x80070020) } => "Le fichier est utilisé par une autre appli.",
+        HttpRequestException { StatusCode: { } code } => Tr($"Le serveur a refusé la demande (erreur {(int)code}).", $"The server refused the request (error {(int)code})."),
+        HttpRequestException or HttpIOException or TaskCanceledException => Tr("Le serveur ne répond pas. Vérifie le réseau.", "The server is not responding. Check the network."),
+        UnauthorizedAccessException => Tr("Windows refuse l'accès au fichier ou au dossier.", "Windows denies access to the file or folder."),
+        FileNotFoundException or DirectoryNotFoundException => Tr("Le fichier n'est plus là.", "The file is no longer there."),
+        IOException { HResult: unchecked((int)0x80070070) } => Tr("Le disque est plein.", "The disk is full."),
+        IOException { HResult: unchecked((int)0x80070020) } => Tr("Le fichier est utilisé par une autre appli.", "The file is being used by another app."),
         _ => ex.Message,
     };
 }

@@ -28,6 +28,7 @@ public sealed partial class SearchBar : UserControl
     {
         InitializeComponent();
         FromBox.CalendarViewStyle = ToBox.CalendarViewStyle = Dialogs.French;
+        FromBox.Language = ToBox.Language = Culture.Name;
         Requested += Sync;
         DisplayRequested += Sync;
     }
@@ -119,7 +120,7 @@ public sealed partial class SearchBar : UserControl
         ToBox.Date = q.To;
         TypeBox.SelectedIndex = q.Type switch { "IMAGE" => 1, "VIDEO" => 2, _ => 0 };
         var n = new object?[] { q.PersonId, q.City, q.From ?? q.To, q.Make, q.Ocr, q.Type }.Count(v => v is not null);
-        FiltersButton.Content = n == 0 ? "Filtres" : $"Filtres ({n})";
+        FiltersButton.Content = n == 0 ? Tr("Filtres", "Filters") : Tr($"Filtres ({n})", $"Filters ({n})");
         await FillLists();
         if (!ReferenceEquals(last, q)) return; // une autre recherche entre-temps
         PersonBox.SelectedIndex = people.FindIndex(p => p.Id == q.PersonId);

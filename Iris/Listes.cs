@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.Json;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
@@ -10,7 +9,6 @@ namespace Iris;
 /// fusion des doublons ; date, lieu et partage protégé depuis le clic droit ; Début/Fin et Ctrl+molette.
 public sealed partial class FriseView
 {
-    static readonly CultureInfo Fr = new("fr-FR");
     Duplicate[] dupGroups = []; // les groupes affichés dans la page Doublons
 
     void InitExtras()
@@ -36,30 +34,30 @@ public sealed partial class FriseView
     }
 
     static string Size(long bytes) => bytes >= 1L << 30
-        ? (bytes / 1073741824.0).ToString("0.0", Fr) + " Go"
-        : (bytes / 1048576.0).ToString("0", Fr) + " Mo";
+        ? (bytes / 1073741824.0).ToString("0.0", Culture) + Tr(" Go", " GB")
+        : (bytes / 1048576.0).ToString("0", Culture) + Tr(" Mo", " MB");
 
     /// Les plus gros fichiers, pour faire de la place sur le serveur.
     public Task LargeAsync() =>
-        ShowListAsync(new FriseSource("Gros fichiers", "", "large"), null, "Recherche des plus gros fichiers…", async api =>
+        ShowListAsync(new FriseSource(Tr("Gros fichiers", "Large files"), "", "large"), null, Tr("Recherche des plus gros fichiers…", "Looking for the largest files…"), async api =>
         {
             var found = await api.FilterAsync(Immich.Library(), order: "fileSizeInBytes", max: 300, exif: true);
             var total = found.Sum(a => a.ExifInfo?.FileSizeInByte ?? 0);
-            var count = found.Length == 0 ? "Aucun fichier" : $"les {found.Length} plus gros : {Size(total)}";
+            var count = found.Length == 0 ? Tr("Aucun fichier", "No files") : Tr($"les {found.Length} plus gros : {Size(total)}", found.Length == 1 ? $"the largest: {Size(total)}" : $"the {found.Length} largest: {Size(total)}");
             try
             {
                 var disk = await api.StorageAsync();
-                count += $" · disque du serveur : {disk.DiskAvailable} libres sur {disk.DiskSize}";
+                count += Tr($" · disque du serveur : {disk.DiskAvailable} libres sur {disk.DiskSize}", $" · server disk: {disk.DiskAvailable} free of {disk.DiskSize}");
             }
             catch (Exception) { } // place du disque indisponible : la liste suffit
             var badges = found.Select(a => a.ExifInfo?.FileSizeInByte is long b ? (a.Type == "VIDEO" ? "▶ " : "") + Size(b) : null).ToArray();
-            Month[] blocks = found.Length == 0 ? [] : [ToMonth("Du plus gros au plus petit", found, badges)];
+            Month[] blocks = found.Length == 0 ? [] : [ToMonth(Tr("Du plus gros au plus petit", "Largest to smallest"), found, badges)];
             return (blocks, count);
         });
 
     /// Récents : les photos ouvertes dernièrement sur ce PC (les nouvelles arrivées sont dans Importations).
     public Task RecentAsync() =>
-        ShowListAsync(new FriseSource("Vues récemment", "", "recent"), null, "Chargement…", async api =>
+        ShowListAsync(new FriseSource(Tr("Vues récemment", "Recently viewed"), "", "recent"), null, Tr("Chargement…", "Loading…"), async api =>
         {
             var seen = Recents.Load().ToList();
             string[] favorites = []; // cette liste vient du PC : lesquelles sont en favori, seul le serveur le sait
@@ -69,19 +67,19 @@ public sealed partial class FriseView
             }
             catch (Exception) { } // sans réponse, le menu proposera « Ajouter »
             Month[] blocks = seen.Count == 0 ? [] :
-                [new Month("Les dernières ouvertes sur ce PC", [.. seen.Select(s => s.Id)], [.. seen.Select(s => s.Ratio)],
+                [new Month(Tr("Les dernières ouvertes sur ce PC", "Last opened on this PC"), [.. seen.Select(s => s.Id)], [.. seen.Select(s => s.Ratio)],
                     [.. seen.Select(s => Frise.AverageColor(s.Thumbhash))], [.. seen.Select(s => s.Badge)], favorites)];
-            return (blocks, seen.Count switch { 0 => "Aucune photo ouverte pour l'instant", 1 => "1 photo", var n => $"{n} photos" });
+            return (blocks, seen.Count switch { 0 => Tr("Aucune photo ouverte pour l'instant", "No photos opened yet"), 1 => "1 photo", var n => $"{n} photos" });
         });
 
     /// Types de médias : vidéos, ou photos animées (Live Photos, photos animées du Pixel).
     public Task MediaAsync(string title, string kind, Dictionary<string, object> extra) =>
-        ShowListAsync(new FriseSource(title, "", kind), null, "Recherche…", async api =>
+        ShowListAsync(new FriseSource(title, "", kind), null, Tr("Recherche…", "Searching…"), async api =>
         {
             var filter = new Dictionary<string, object>(Immich.Library());
             foreach (var (k, v) in extra) filter[k] = v;
             var found = await api.FilterAsync(filter);
-            return (ByDate(found), found.Length == 1 ? "1 élément" : $"{found.Length} éléments");
+            return (ByDate(found), found.Length == 1 ? Tr("1 élément", "1 item") : Tr($"{found.Length} éléments", $"{found.Length} items"));
         });
 
     /// Ajoute une étiquette (existante ou nouvelle) aux photos.
@@ -90,25 +88,25 @@ public sealed partial class FriseView
         try
         {
             var api = Immich.Current!;
-            var known = (await api.TagsAsync()).Select(t => t.Value).OrderBy(v => v, StringComparer.Create(Fr, true)).ToList();
-            var title = ids.Count == 1 ? "Ajouter une étiquette" : $"Ajouter une étiquette à {ids.Count} photos";
+            var known = (await api.TagsAsync()).Select(t => t.Value).OrderBy(v => v, StringComparer.Create(Culture, true)).ToList();
+            var title = ids.Count == 1 ? Tr("Ajouter une étiquette", "Add a tag") : Tr($"Ajouter une étiquette à {ids.Count} photos", $"Add a tag to {ids.Count} photos");
             if (await Dialogs.TagNameAsync(title, known) is not string name) return;
             var tag = (await api.UpsertTagsAsync([name])).FirstOrDefault(t => t.Value.Equals(name, StringComparison.CurrentCultureIgnoreCase))
-                ?? throw new IrisException("Étiquette non créée par le serveur.");
+                ?? throw new IrisException(Tr("Étiquette non créée par le serveur.", "The server didn't create the tag."));
             await api.TagAssetsAsync([tag.Id], ids);
             TagsChanged?.Invoke();
             selection.Drop(ids);
-            Say(InfoBarSeverity.Success, $"Étiquette « {tag.Value} » ajoutée.", brief: true);
+            Say(InfoBarSeverity.Success, Tr($"Étiquette « {tag.Value} » ajoutée.", $"Tag “{tag.Value}” added."), brief: true);
         }
         catch (Exception ex) { await Dialogs.ErrorAsync(ex); }
     }
 
     /// 250 photos tirées au sort (F5 ou Rafraîchir : nouveau tirage).
     public Task RandomAsync() =>
-        ShowListAsync(new FriseSource("Au hasard", "", "random"), null, "Tirage au sort…", async api =>
+        ShowListAsync(new FriseSource(Tr("Au hasard", "Shuffle"), "", "random"), null, Tr("Tirage au sort…", "Shuffling…"), async api =>
         {
             var found = await api.RandomAsync(250);
-            Month[] blocks = found.Length == 0 ? [] : [ToMonth("Un nouveau tirage avec F5", found)];
+            Month[] blocks = found.Length == 0 ? [] : [ToMonth(Tr("Un nouveau tirage avec F5", "Press F5 to shuffle again"), found)];
             return (blocks, found.Length == 1 ? "1 photo" : $"{found.Length} photos");
         });
 
@@ -117,24 +115,24 @@ public sealed partial class FriseView
 
     /// La corbeille, ce qui vient d'être jeté d'abord (la frise d'Immich, elle, ne connaît que la date de prise de vue).
     public Task TrashListAsync() =>
-        ShowListAsync(new FriseSource("Corbeille", "", "trash"), null, "Chargement…", async api =>
+        ShowListAsync(new FriseSource(Tr("Corbeille", "Trash"), "", "trash"), null, Tr("Chargement…", "Loading…"), async api =>
         {
             static string Day(int ago) => new DateTimeOffset(DateTime.Today.AddDays(-ago)).UtcDateTime.ToString("o");
             (string Title, object When)[] parts =
             [
-                ("Jetées aujourd'hui", new { gte = Day(0) }), ("Jetées hier", new { gte = Day(1), lt = Day(0) }),
-                ("Jetées ces 7 derniers jours", new { gte = Day(7), lt = Day(1) }), ("Jetées avant", new { lt = Day(7) }),
+                (Tr("Jetées aujourd'hui", "Deleted today"), new { gte = Day(0) }), (Tr("Jetées hier", "Deleted yesterday"), new { gte = Day(1), lt = Day(0) }),
+                (Tr("Jetées ces 7 derniers jours", "Deleted in the last 7 days"), new { gte = Day(7), lt = Day(1) }), (Tr("Jetées avant", "Deleted earlier"), new { lt = Day(7) }),
             ];
             var found = await Task.WhenAll(parts.Select(p => api.FilterAsync(new(Immich.Library()) { ["trashedAt"] = p.When }, max: 20000)));
             found = [.. found.Select(f => f.Where(a => !emptied.Contains(a.Id)).ToArray())];
             var count = found.Sum(f => f.Length);
             Month[] blocks = [.. parts.Zip(found).Where(x => x.Second.Length > 0).Select(x => ToMonth(x.First.Title, x.Second))];
-            return (blocks, count switch { 0 => "Vide", 1 => "1 élément", _ => $"{count:N0} éléments" });
+            return (blocks, count switch { 0 => Tr("Vide", "Empty"), 1 => Tr("1 élément", "1 item"), _ => Tr($"{count.ToString("N0", Culture)} éléments", $"{count.ToString("N0", Culture)} items") });
         });
 
     /// Les photos d'une étiquette (tag).
     public Task TagAsync(Tag tag, Action back) =>
-        ShowListAsync(new FriseSource(tag.Value, "", "tag", tag.Id), null, "Recherche…", async api =>
+        ShowListAsync(new FriseSource(tag.Value, "", "tag", tag.Id), null, Tr("Recherche…", "Searching…"), async api =>
         {
             var filter = new Dictionary<string, object>(Immich.Library()) { ["tagIds"] = new { all = new[] { tag.Id } } };
             var found = await api.FilterAsync(filter);
@@ -143,16 +141,16 @@ public sealed partial class FriseView
 
     /// Les photos qui ressemblent à une photo (recherche intelligente d'Immich) : elle d'abord, puis les plus proches.
     public Task SimilarAsync(string id, string name, Action back) =>
-        ShowListAsync(new FriseSource("Photos qui ressemblent à " + name, "", "similar"), null, "Recherche des photos qui ressemblent…", async api =>
+        ShowListAsync(new FriseSource(Tr("Photos qui ressemblent à ", "Photos similar to ") + name, "", "similar"), null, Tr("Recherche des photos qui ressemblent…", "Looking for similar photos…"), async api =>
         {
             var found = await api.SimilarAsync(id);
-            Month[] blocks = found.Length == 0 ? [] : [ToMonth("Les plus proches", found)];
-            return (blocks, found.Length <= 1 ? "Aucune autre photo ne ressemble à celle-ci" : $"les {found.Length - 1} plus proches");
+            Month[] blocks = found.Length == 0 ? [] : [ToMonth(Tr("Les plus proches", "Closest matches"), found)];
+            return (blocks, found.Length <= 1 ? Tr("Aucune autre photo ne ressemble à celle-ci", "No other photo looks like this one") : Tr($"les {found.Length - 1} plus proches", found.Length == 2 ? "the closest one" : $"the {found.Length - 1} closest"));
         }, back);
 
     /// Les photos d'un endroit de la carte (300 au plus, demandées une par une au serveur).
     public Task SpotAsync(string title, IReadOnlyList<string> ids, Action back) =>
-        ShowListAsync(new FriseSource(title, "", "spot"), null, "Chargement des photos…", async api =>
+        ShowListAsync(new FriseSource(title, "", "spot"), null, Tr("Chargement des photos…", "Loading photos…"), async api =>
         {
             var found = new Asset?[ids.Count];
             await Parallel.ForEachAsync(Enumerable.Range(0, ids.Count), new ParallelOptions { MaxDegreeOfParallelism = 8 }, async (i, _) =>
@@ -181,11 +179,14 @@ public sealed partial class FriseView
         var trash = groups.Sum(g => g.Trash.Length);
         var keep = groups.Sum(g => g.Keep.Length);
         if (trash == 0) return;
-        if (!await Dialogs.ConfirmAsync(trash == 1 ? "Mettre 1 copie à la corbeille ?" : $"Mettre {trash} copies à la corbeille ?",
-                (whole == 0 ? "" : whole == 1 ? "Un groupe était coché en entier : Iris y garde la photo conseillée par Immich. "
-                    : $"{whole} groupes étaient cochés en entier : Iris garde dans chacun la photo conseillée par Immich. ") +
-                (keep == 1 ? "1 photo reste et récupère" : $"{keep} photos restent et récupèrent") + (trash == 1 ? " les infos de la copie" : " les infos des copies") + " (albums, favori…). " +
-                (trash == 1 ? "La copie reste récupérable" : "Les copies restent récupérables") + " 30 jours dans la corbeille.", "Fusionner")) return;
+        if (!await Dialogs.ConfirmAsync(trash == 1 ? Tr("Mettre 1 copie à la corbeille ?", "Move 1 copy to the trash?") : Tr($"Mettre {trash} copies à la corbeille ?", $"Move {trash} copies to the trash?"),
+                (whole == 0 ? "" : whole == 1 ? Tr("Un groupe était coché en entier : Iris y garde la photo conseillée par Immich. ", "One group was fully ticked: Iris keeps the photo Immich suggests. ")
+                    : Tr($"{whole} groupes étaient cochés en entier : Iris garde dans chacun la photo conseillée par Immich. ", $"{whole} groups were fully ticked: in each one Iris keeps the photo Immich suggests. ")) +
+                Tr((keep == 1 ? "1 photo reste et récupère" : $"{keep} photos restent et récupèrent") + (trash == 1 ? " les infos de la copie" : " les infos des copies") + " (albums, favori…). " +
+                        (trash == 1 ? "La copie reste récupérable" : "Les copies restent récupérables") + " 30 jours dans la corbeille.",
+                    (keep == 1 ? "1 photo stays and gets" : $"{keep} photos stay and get") + (trash == 1 ? " the copy's details" : " the details of the copies") + " (albums, favourite…). " +
+                        (trash == 1 ? "The copy can be recovered" : "The copies can be recovered") + " from the trash for 30 days."),
+                Tr("Fusionner", "Merge"))) return;
         await Act(async (api, _) =>
         {
             for (int i = 0; i < groups.Count; i += 200) await api.ResolveDuplicatesAsync(groups.Skip(i).Take(200));
@@ -198,9 +199,11 @@ public sealed partial class FriseView
     async Task MoveToLockedAsync(IReadOnlyCollection<string> ids)
     {
         var n = ids.Count;
-        if (!await Dialogs.ConfirmAsync(n == 1 ? "Mettre cette photo dans le dossier verrouillé ?" : $"Mettre ces {n} photos dans le dossier verrouillé ?",
-                (n == 1 ? "Elle disparaît" : "Elles disparaissent") + " de la photothèque, des albums, des souvenirs et des recherches, ici et dans l'appli Immich. " +
-                (n == 1 ? "On ne la voit" : "On ne les voit") + " plus qu'avec ton code, dans « Dossier verrouillé ».", "Continuer")) return;
+        if (!await Dialogs.ConfirmAsync(n == 1 ? Tr("Mettre cette photo dans le dossier verrouillé ?", "Move this photo to the locked folder?") : Tr($"Mettre ces {n} photos dans le dossier verrouillé ?", $"Move these {n} photos to the locked folder?"),
+                Tr((n == 1 ? "Elle disparaît" : "Elles disparaissent") + " de la photothèque, des albums, des souvenirs et des recherches, ici et dans l'appli Immich. " +
+                        (n == 1 ? "On ne la voit" : "On ne les voit") + " plus qu'avec ton code, dans « Dossier verrouillé ».",
+                    (n == 1 ? "It disappears" : "They disappear") + " from the library, albums, memories and searches, here and in the Immich app. " +
+                        "You can only see " + (n == 1 ? "it" : "them") + " with your PIN, in “Locked folder”."), Tr("Continuer", "Continue"))) return;
         try
         {
             var wasOpen = Verrou.Unlocked;
@@ -210,7 +213,7 @@ public sealed partial class FriseView
             if (!wasOpen) await Verrou.LockAsync();
             selection.Drop(ids);
             Reload();
-            Say(InfoBarSeverity.Success, n == 1 ? "Photo mise dans le dossier verrouillé." : $"{n} photos mises dans le dossier verrouillé.", brief: true);
+            Say(InfoBarSeverity.Success, n == 1 ? Tr("Photo mise dans le dossier verrouillé.", "Photo moved to the locked folder.") : Tr($"{n} photos mises dans le dossier verrouillé.", $"{n} photos moved to the locked folder."), brief: true);
         }
         catch (Exception ex) { await Dialogs.ErrorAsync(ex); }
     }
@@ -223,15 +226,15 @@ public sealed partial class FriseView
             try { initial = Dialogs.LocalTime((await Immich.Current!.AssetAsync(ids.First())).LocalDateTime); }
             catch (Exception) { } // date inconnue
         }
-        var title = ids.Count == 1 ? "Date de la photo" : $"Date de ces {ids.Count} photos";
-        var note = ids.Count == 1 ? null : "Elles prendront toutes la même date, à la place de la leur.";
+        var title = ids.Count == 1 ? Tr("Date de la photo", "Photo date") : Tr($"Date de ces {ids.Count} photos", $"Date of these {ids.Count} photos");
+        var note = ids.Count == 1 ? null : Tr("Elles prendront toutes la même date, à la place de la leur.", "They will all get this date instead of their own.");
         if (await Dialogs.DateAsync(title, initial, note) is not { } when) return;
         await Act((api, x) => api.SetDateAsync(x, when), only: ids);
     }
 
     async Task EditPlaceAsync(IReadOnlyCollection<string> ids)
     {
-        var title = ids.Count == 1 ? "Lieu de la photo" : $"Lieu de ces {ids.Count} photos";
+        var title = ids.Count == 1 ? Tr("Lieu de la photo", "Photo location") : Tr($"Lieu de ces {ids.Count} photos", $"Location of these {ids.Count} photos");
         if (await Dialogs.PlaceAsync(title) is not { } p) return;
         await Act((api, x) => api.SetLocationAsync(x, p.Lat, p.Lon), only: ids);
     }

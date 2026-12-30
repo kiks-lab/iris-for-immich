@@ -7,11 +7,15 @@ public partial class App : Application
 {
     Window? window;
 
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    static extern bool SetProcessPreferredUILanguages(uint flags, string languages, out uint count); // 8 : noms de langues, liste finie par deux zéros
+
     public App()
     {
-        // Les textes fournis par Windows (« Paramètres » du menu, « Copier », « Fermer »…) en français, comme Iris, quelle que soit la langue du PC.
-        try { Microsoft.Windows.Globalization.ApplicationLanguages.PrimaryLanguageOverride = "fr-FR"; }
+        // Les textes fournis par Windows (« Paramètres » du menu, « Copier », « Fermer »…) dans la langue d'Iris, quelle que soit celle du PC.
+        try { Microsoft.Windows.Globalization.ApplicationLanguages.PrimaryLanguageOverride = En ? "en-US" : "fr-FR"; }
         catch (Exception ex) { Log.Write(ex); }
+        SetProcessPreferredUILanguages(8, En ? "en-US\0" : "fr-FR\0", out _); // « Activé » des interrupteurs, menus Copier/Coller : pris par Windows ailleurs que ci-dessus
         InitializeComponent();
         // Une erreur imprévue ne ferme plus Iris : elle est notée dans erreurs.log pour être corrigée.
         UnhandledException += (_, e) => { Log.Write(e.Exception); e.Handled = true; };

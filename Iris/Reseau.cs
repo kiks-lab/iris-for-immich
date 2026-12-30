@@ -138,8 +138,8 @@ static class Reseau
     }
 
     /// Pourquoi rien n'est parti sur ce réseau ("" : Windows ne sait pas le nommer, on ne peut donc pas le retenir).
-    public static string Why(string network) => network.Length == 0 ? "Windows ne reconnaît pas ce réseau : Iris n'envoie rien sans chiffrement."
-        : "Réseau inconnu : Iris n'envoie rien sans chiffrement. Si tu es chez toi, fais confiance à ce réseau.";
+    public static string Why(string network) => network.Length == 0 ? Tr("Windows ne reconnaît pas ce réseau : Iris n'envoie rien sans chiffrement.", "Windows doesn't recognise this network: Iris sends nothing without encryption.")
+        : Tr("Réseau inconnu : Iris n'envoie rien sans chiffrement. Si tu es chez toi, fais confiance à ce réseau.", "Unknown network: Iris sends nothing without encryption. If you are at home, trust this network.");
 
     sealed class Guard(HttpMessageHandler inner) : DelegatingHandler(inner)
     {

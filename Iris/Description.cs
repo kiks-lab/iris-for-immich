@@ -19,7 +19,7 @@ sealed class Description
     {
         this.id = id;
         saved = Lines(text);
-        Box = new TextBox { PlaceholderText = "Ajouter une description", Text = saved, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap };
+        Box = new TextBox { PlaceholderText = Tr("Ajouter une description", "Add a description"), Text = saved, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap };
         Box.TextChanged += async (_, _) =>
         {
             var n = ++typed;

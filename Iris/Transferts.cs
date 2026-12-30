@@ -9,7 +9,11 @@ namespace Iris;
 /// Un fichier dans la file d'envoi. backup : mis là par la sauvegarde de dossiers (elle le retrouve seule au prochain lancement).
 public sealed partial class UploadItem(string path, bool backup = false) : INotifyPropertyChanged
 {
-    string status = "En attente";
+    string status = Waiting;
+    // Les états montrés à l'écran. La langue est fixée au lancement : ils servent aussi à les comparer.
+    public static string Waiting => Tr("En attente", "Waiting");
+    public static string Sent => Tr("Envoyée", "Uploaded");
+    public static string AlreadyThere => Tr("Déjà sur le serveur", "Already on the server");
     public string FilePath { get; } = path;
     public bool Backup { get; } = backup;
     /// La photo sur le serveur, une fois envoyée (ou reconnue) : un clic l'affiche dans la photothèque.
@@ -20,12 +24,15 @@ public sealed partial class UploadItem(string path, bool backup = false) : INoti
         get => status;
         set { status = value; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Status))); }
     }
-    public const string InTrash = "Déjà dans Immich, à la corbeille : clique pour la restaurer";
-    public bool Done => status is "Envoyée" or "Déjà sur le serveur" or InTrash;
-    public bool Unreadable => status.StartsWith("Illisible");
-    public bool Failed => Unreadable || status.StartsWith("Erreur") || status.StartsWith("Arrêté");
+    public static string InTrash => Tr("Déjà dans Immich, à la corbeille : clique pour la restaurer", "Already in Immich, in the trash: click to restore");
+    internal static string UnreadablePrefix => Tr("Illisible", "Unreadable");
+    internal static string ErrorPrefix => Tr("Erreur", "Error");
+    internal static string StoppedPrefix => Tr("Arrêté", "Stopped");
+    public bool Done => status == Sent || status == AlreadyThere || status == InTrash;
+    public bool Unreadable => status.StartsWith(UnreadablePrefix);
+    public bool Failed => Unreadable || status.StartsWith(ErrorPrefix) || status.StartsWith(StoppedPrefix);
     /// Peut quitter la liste : fini, raté, ou pas encore commencé (un fichier de la sauvegarde, lui, y reviendrait tout seul).
-    public bool Removable => Done || Failed || !Backup && status == "En attente";
+    public bool Removable => Done || Failed || !Backup && status == Waiting;
     /// Refusé par le serveur (trop gros, format…) : inutile de réessayer tout seul.
     public bool Refused { get; set; }
     public int Cuts { get; set; } // envois coupés en route
@@ -45,7 +52,9 @@ static class Uploader
         ".mp4", ".mov", ".m4v", ".avi", ".mkv", ".3gp", ".3gpp", ".webm", ".mts", ".m2ts", ".m2t", ".mpg", ".mpeg", ".mpe", ".wmv", ".flv", ".insv", ".mxf", ".vob",
     ];
     static readonly HashSet<string> Silent = [".ini", ".db", ".ds_store", ".xmp", ".thm", ".lnk"]; // laissés de côté sans le dire
-    const string Waiting = "En attente", Checking = "Vérification…", Sending = "Envoi…";
+    static string Waiting => UploadItem.Waiting;
+    static string Checking => Tr("Vérification…", "Checking…");
+    static string Sending => Tr("Envoi…", "Uploading…");
     public static readonly ObservableCollection<UploadItem> Items = [];
     static bool running;
     static CancellationTokenSource stop = new(); // annulé à la déconnexion
@@ -77,8 +86,10 @@ static class Uploader
     {
         others.RemoveAll(f => Silent.Contains(Path.GetExtension(f).ToLowerInvariant()));
         if (others.Count == 0) return null;
-        var kinds = others.Select(f => Path.GetExtension(f).ToLowerInvariant()).Select(e => e.Length > 0 ? e : "sans extension").Distinct().Order().ToList();
-        return $"Iris n'envoie que les photos et les vidéos : {(others.Count == 1 ? "1 fichier laissé" : $"{others.Count} fichiers laissés")} de côté ({string.Join(", ", kinds.Take(8))}{(kinds.Count > 8 ? "…" : "")}).";
+        var kinds = others.Select(f => Path.GetExtension(f).ToLowerInvariant()).Select(e => e.Length > 0 ? e : Tr("sans extension", "no extension")).Distinct().Order().ToList();
+        var list = string.Join(", ", kinds.Take(8)) + (kinds.Count > 8 ? "…" : "");
+        return Tr($"Iris n'envoie que les photos et les vidéos : {(others.Count == 1 ? "1 fichier laissé" : $"{others.Count} fichiers laissés")} de côté ({list}).",
+            $"Iris only uploads photos and videos: {(others.Count == 1 ? "1 file left" : $"{others.Count} files left")} out ({list}).");
     }
 
     /// Ajoute des fichiers ou des dossiers (avec leurs sous-dossiers) ; renvoie les photos et vidéos ajoutées à la file.
@@ -130,7 +141,7 @@ static class Uploader
     {
         stop.Cancel();
         stop = new();
-        foreach (var item in Items.Where(i => !i.Done && !i.Failed).ToList()) item.Status = "Arrêté : déconnexion"; // prévient la sauvegarde
+        foreach (var item in Items.Where(i => !i.Done && !i.Failed).ToList()) item.Status = Tr("Arrêté : déconnexion", "Stopped: signed out"); // prévient la sauvegarde
         Items.Clear();
         Save();
         Changed?.Invoke();
@@ -169,8 +180,8 @@ static class Uploader
                 }
                 catch (Exception ex) when (Erreur.IsNetwork(ex) && !ct.IsCancellationRequested)
                 {
-                    foreach (var item in Items.Where(i => i.Status is Checking or Sending)) item.Status = Waiting;
-                    Note = "Le serveur ne répond pas : l'envoi reprendra tout seul dès son retour.";
+                    foreach (var item in Items.Where(i => i.Status == Checking || i.Status == Sending)) item.Status = Waiting;
+                    Note = Tr("Le serveur ne répond pas : l'envoi reprendra tout seul dès son retour.", "The server is not responding: the upload will resume by itself when it is back.");
                     Changed?.Invoke();
                     await Task.Delay(TimeSpan.FromSeconds(10), ct);
                 }
@@ -181,7 +192,7 @@ static class Uploader
         catch (Exception) when (ct.IsCancellationRequested) { } // déconnexion : la file est déjà vidée
         catch (Exception ex)
         {
-            foreach (var item in Items.Where(i => i.Status is Waiting or Checking or Sending)) item.Status = "Arrêté : " + Erreur.Text(ex);
+            foreach (var item in Items.Where(i => i.Status == Waiting || i.Status == Checking || i.Status == Sending)) item.Status = Tr("Arrêté : ", "Stopped: ") + Erreur.Text(ex);
             _ = MainWindow.Instance.LeaveIfExpiredAsync(ex); // la file, elle, attend la reconnexion
         }
         finally
@@ -206,7 +217,7 @@ static class Uploader
             try
             {
                 // Immich accepterait un fichier vide, et garderait une photo qui ne s'ouvre jamais.
-                if (new FileInfo(item.FilePath).Length == 0) throw new IrisException("le fichier est vide");
+                if (new FileInfo(item.FilePath).Length == 0) throw new IrisException(Tr("le fichier est vide", "the file is empty"));
                 sha1[item.FilePath] = await Task.Run(() => Sha1(item.FilePath));
             }
             catch (Exception ex) { item.Status = Unreadable(ex); }
@@ -215,14 +226,14 @@ static class Uploader
         var known = await api.AlreadyOnServerAsync(sha1);
         foreach (var item in batch.Where(i => sha1.ContainsKey(i.FilePath)))
         {
-            if (known.TryGetValue(item.FilePath, out var existing)) { item.AssetId = existing.Id; item.Status = existing.Trashed ? UploadItem.InTrash : "Déjà sur le serveur"; continue; }
+            if (known.TryGetValue(item.FilePath, out var existing)) { item.AssetId = existing.Id; item.Status = existing.Trashed ? UploadItem.InTrash : UploadItem.AlreadyThere; continue; }
             ct.ThrowIfCancellationRequested();
             item.Status = Sending;
             try
             {
                 var (isNew, id) = await api.UploadAsync(item.FilePath, ct);
                 item.AssetId = id;
-                item.Status = isNew ? "Envoyée" : "Déjà sur le serveur";
+                item.Status = isNew ? UploadItem.Sent : UploadItem.AlreadyThere;
                 onSent();
             }
             catch (SessionExpiredException) { throw; }
@@ -230,18 +241,18 @@ static class Uploader
             catch (Exception ex) when (Erreur.IsNetwork(ex))
             {
                 if (++item.Cuts < 3) throw; // coupure : tout le lot attend et repart
-                item.Status = "Erreur : l'envoi a été coupé 3 fois de suite";
+                item.Status = Tr("Erreur : l'envoi a été coupé 3 fois de suite", "Error: the upload was cut off 3 times in a row");
             }
-            catch (IrisException ex) { item.Refused = true; item.Status = "Erreur : " + ex.Message; }
+            catch (IrisException ex) { item.Refused = true; item.Status = Tr("Erreur : ", "Error: ") + ex.Message; }
             catch (Exception ex) { item.Status = Unreadable(ex); } // fichier parti ou bloqué entre-temps
         }
     }
 
-    static string Unreadable(Exception ex) => "Illisible : " + ex switch
+    static string Unreadable(Exception ex) => Tr("Illisible : ", "Unreadable: ") + ex switch
     {
-        FileNotFoundException or DirectoryNotFoundException => "le fichier n'est plus là",
-        UnauthorizedAccessException => "Windows refuse l'accès au fichier",
-        IOException => "le fichier est utilisé par une autre appli",
+        FileNotFoundException or DirectoryNotFoundException => Tr("le fichier n'est plus là", "the file is no longer there"),
+        UnauthorizedAccessException => Tr("Windows refuse l'accès au fichier", "Windows denies access to the file"),
+        IOException => Tr("le fichier est utilisé par une autre appli", "the file is in use by another app"),
         _ => Erreur.Text(ex),
     };
 
@@ -299,7 +310,7 @@ static class Transfer
             var api = Immich.Current!;
             await MainWindow.Instance.WorkAsync(async (show, stop) =>
             {
-                void Show(double part) => show(ids.Count == 1 ? $"Export : {part:P0}" : $"Export : {done + 1} sur {ids.Count}", (done + part) / ids.Count);
+                void Show(double part) => show(ids.Count == 1 ? Tr($"Export : {part:P0}", $"Export: {part.ToString("P0", Culture)}") : Tr($"Export : {done + 1} sur {ids.Count}", $"Export: {done + 1} of {ids.Count}"), (done + part) / ids.Count);
                 foreach (var id in ids)
                 {
                     Show(0);
@@ -311,18 +322,20 @@ static class Transfer
             System.Diagnostics.Process.Start("explorer.exe", $"\"{folder}\"");
             return true;
         }
-        catch (OperationCanceledException) { Tell("Export arrêté : "); return false; } // « Arrêter » : ce qui est déjà exporté reste
+        catch (OperationCanceledException) { Tell(Tr("Export arrêté : ", "Export stopped: ")); return false; } // « Arrêter » : ce qui est déjà exporté reste
         catch (Exception ex)
         {
             await Dialogs.ErrorAsync(ex);
-            if (done > 0) Tell("Export interrompu : ");
+            if (done > 0) Tell(Tr("Export interrompu : ", "Export interrupted: "));
             return false;
         }
 
         void Tell(string what)
         {
             var name = Path.GetFileName(folder) is { Length: > 0 } last ? last : folder;
-            MainWindow.Instance.WorkEnded(what + (done == 0 ? "aucun fichier n'est sorti." : done == 1 ? $"1 fichier sur {ids.Count} est dans « {name} »." : $"{done} fichiers sur {ids.Count} sont dans « {name} »."));
+            MainWindow.Instance.WorkEnded(what + (done == 0 ? Tr("aucun fichier n'est sorti.", "no file was saved.")
+                : done == 1 ? Tr($"1 fichier sur {ids.Count} est dans « {name} ».", $"1 of {ids.Count} files is in “{name}”.")
+                : Tr($"{done} fichiers sur {ids.Count} sont dans « {name} ».", $"{done} of {ids.Count} files are in “{name}”.")));
         }
     }
 
@@ -343,7 +356,7 @@ static class Transfer
     /// Chemin de l'original sur le PC : téléchargé une seule fois (même si on le demande plusieurs fois en même temps).
     public static Task<string> OriginalPathAsync(string id)
     {
-        if (!Guid.TryParse(id, out _)) throw new ArgumentException("identifiant de photo invalide"); // l'id devient un dossier
+        if (!Guid.TryParse(id, out _)) throw new ArgumentException(Tr("identifiant de photo invalide", "invalid photo ID")); // l'id devient un dossier
         var dir = Path.Combine(CacheRoot, id);
         if (Directory.Exists(dir) && Directory.GetFiles(dir).FirstOrDefault(f => !f.EndsWith(".part")) is string done)
             return Task.FromResult(done);
@@ -449,7 +462,7 @@ static class Transfer
     public static async Task CopyAsync(IReadOnlyCollection<string> ids)
     {
         var secret = ids.Any(Thumbs.Private.Contains);
-        const string closed = "Le dossier verrouillé s'est refermé avant la fin de la copie : rien n'a été copié.";
+        var closed = Tr("Le dossier verrouillé s'est refermé avant la fin de la copie : rien n'a été copié.", "The locked folder closed before the copy finished: nothing was copied.");
         try
         {
             var files = await OriginalsAsync(ids);
@@ -478,8 +491,9 @@ static class Transfer
             var file = await Windows.Storage.StorageFile.GetFileFromPathAsync(path);
             var options = Bind(new Windows.System.LauncherOptions { DisplayApplicationPicker = true });
             if (!await Windows.System.Launcher.LaunchFileAsync(file, options)) return null;
-            return secret ? "Dossier verrouillé : ce que tu modifies dans l'autre appli n'est pas gardé."
-                : $"Copie ouverte : Images\\Iris\\{Path.GetFileName(path)}. Ce que tu y enregistres reste là ; glisse-la dans Iris pour l'envoyer dans Immich.";
+            return secret ? Tr("Dossier verrouillé : ce que tu modifies dans l'autre appli n'est pas gardé.", "Locked folder: changes you make in the other app are not kept.")
+                : Tr($"Copie ouverte : Images\\Iris\\{Path.GetFileName(path)}. Ce que tu y enregistres reste là ; glisse-la dans Iris pour l'envoyer dans Immich.",
+                    $"Copy opened: Pictures\\Iris\\{Path.GetFileName(path)}. What you save to it stays there; drag it into Iris to upload it to Immich.");
         }
         catch (Exception ex) { await Dialogs.ErrorAsync(ex); return null; }
     }

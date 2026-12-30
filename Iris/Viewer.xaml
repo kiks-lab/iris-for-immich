@@ -3,6 +3,7 @@
     x:Class="Iris.Viewer"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Iris"
     Visibility="Collapsed" IsTabStop="True" KeyboardAcceleratorPlacementMode="Hidden">
     <UserControl.KeyboardAccelerators>
         <KeyboardAccelerator Key="Left" Invoked="OnPrevKey" />
@@ -22,25 +23,25 @@
         <Grid.Resources>
             <MenuFlyout x:Key="PhotoMenu" Opening="OnPhotoMenuOpening">
                 <!-- Tag : quand la ligne est proposée (OnPhotoMenuOpening) -->
-                <MenuFlyoutItem Text="Copier" Click="OnCopy" KeyboardAcceleratorTextOverride="Ctrl+C"><MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8C8;" /></MenuFlyoutItem.Icon></MenuFlyoutItem>
-                <MenuFlyoutItem Text="Ouvrir avec…" Click="OnOpenWith"><MenuFlyoutItem.Icon><FontIcon Glyph="&#xE7AC;" /></MenuFlyoutItem.Icon></MenuFlyoutItem>
-                <MenuFlyoutItem Text="Partager par un lien…" Tag="libre" Click="OnShare"><MenuFlyoutItem.Icon><FontIcon Glyph="&#xE71B;" /></MenuFlyoutItem.Icon></MenuFlyoutItem>
-                <MenuFlyoutItem Text="Afficher dans la photothèque" Tag="libre" Click="OnShowInTimeline"><MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8B9;" /></MenuFlyoutItem.Icon></MenuFlyoutItem>
-                <MenuFlyoutItem Text="Exporter l'original…" Click="OnExport"><MenuFlyoutItem.Icon><FontIcon Glyph="&#xE896;" /></MenuFlyoutItem.Icon></MenuFlyoutItem>
+                <MenuFlyoutItem Text="{local:Tr Fr='Copier', En='Copy'}" Click="OnCopy" KeyboardAcceleratorTextOverride="Ctrl+C"><MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8C8;" /></MenuFlyoutItem.Icon></MenuFlyoutItem>
+                <MenuFlyoutItem Text="{local:Tr Fr='Ouvrir avec…', En='Open with…'}" Click="OnOpenWith"><MenuFlyoutItem.Icon><FontIcon Glyph="&#xE7AC;" /></MenuFlyoutItem.Icon></MenuFlyoutItem>
+                <MenuFlyoutItem Text="{local:Tr Fr='Partager par un lien…', En='Share with a link…'}" Tag="libre" Click="OnShare"><MenuFlyoutItem.Icon><FontIcon Glyph="&#xE71B;" /></MenuFlyoutItem.Icon></MenuFlyoutItem>
+                <MenuFlyoutItem Text="{local:Tr Fr='Afficher dans la photothèque', En='Show in library'}" Tag="libre" Click="OnShowInTimeline"><MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8B9;" /></MenuFlyoutItem.Icon></MenuFlyoutItem>
+                <MenuFlyoutItem Text="{local:Tr Fr=&quot;Exporter l'original…&quot;, En='Export original…'}" Click="OnExport"><MenuFlyoutItem.Icon><FontIcon Glyph="&#xE896;" /></MenuFlyoutItem.Icon></MenuFlyoutItem>
                 <MenuFlyoutSeparator />
-                <MenuFlyoutItem Text="Lire le texte" Click="OnTextMenu" KeyboardAcceleratorTextOverride="T"><MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8D2;" /></MenuFlyoutItem.Icon></MenuFlyoutItem>
-                <MenuFlyoutItem Text="Photos qui ressemblent" Tag="libre" Click="OnSimilar"><MenuFlyoutItem.Icon><FontIcon Glyph="&#xECA5;" /></MenuFlyoutItem.Icon></MenuFlyoutItem>
+                <MenuFlyoutItem Text="{local:Tr Fr='Lire le texte', En='Read text'}" Click="OnTextMenu" KeyboardAcceleratorTextOverride="T"><MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8D2;" /></MenuFlyoutItem.Icon></MenuFlyoutItem>
+                <MenuFlyoutItem Text="{local:Tr Fr='Photos qui ressemblent', En='Similar photos'}" Tag="libre" Click="OnSimilar"><MenuFlyoutItem.Icon><FontIcon Glyph="&#xECA5;" /></MenuFlyoutItem.Icon></MenuFlyoutItem>
                 <MenuFlyoutSeparator />
-                <MenuFlyoutItem Text="Retoucher" Tag="gardée" Click="OnEditMenu"><MenuFlyoutItem.Icon><FontIcon Glyph="&#xE70F;" /></MenuFlyoutItem.Icon></MenuFlyoutItem>
-                <MenuFlyoutItem Text="Modifier la date…" Tag="gardée" Click="OnEditDate"><MenuFlyoutItem.Icon><FontIcon Glyph="&#xE787;" /></MenuFlyoutItem.Icon></MenuFlyoutItem>
-                <MenuFlyoutItem Text="Modifier le lieu…" Tag="gardée" Click="OnEditPlace"><MenuFlyoutItem.Icon><FontIcon Glyph="&#xE707;" /></MenuFlyoutItem.Icon></MenuFlyoutItem>
+                <MenuFlyoutItem Text="{local:Tr Fr='Retoucher', En='Edit'}" Tag="gardée" Click="OnEditMenu"><MenuFlyoutItem.Icon><FontIcon Glyph="&#xE70F;" /></MenuFlyoutItem.Icon></MenuFlyoutItem>
+                <MenuFlyoutItem Text="{local:Tr Fr='Modifier la date…', En='Change date…'}" Tag="gardée" Click="OnEditDate"><MenuFlyoutItem.Icon><FontIcon Glyph="&#xE787;" /></MenuFlyoutItem.Icon></MenuFlyoutItem>
+                <MenuFlyoutItem Text="{local:Tr Fr='Modifier le lieu…', En='Change location…'}" Tag="gardée" Click="OnEditPlace"><MenuFlyoutItem.Icon><FontIcon Glyph="&#xE707;" /></MenuFlyoutItem.Icon></MenuFlyoutItem>
                 <MenuFlyoutSeparator />
-                <MenuFlyoutItem Text="Favori" Tag="gardée" Click="OnFavoriteMenu" KeyboardAcceleratorTextOverride="F"><MenuFlyoutItem.Icon><FontIcon Glyph="&#xEB51;" /></MenuFlyoutItem.Icon></MenuFlyoutItem>
-                <MenuFlyoutItem Text="Informations" Click="OnInfoMenu" KeyboardAcceleratorTextOverride="I"><MenuFlyoutItem.Icon><FontIcon Glyph="&#xE946;" /></MenuFlyoutItem.Icon></MenuFlyoutItem>
-                <MenuFlyoutItem Text="Plein écran" Click="OnFullScreen" KeyboardAcceleratorTextOverride="F11"><MenuFlyoutItem.Icon><FontIcon Glyph="&#xE740;" /></MenuFlyoutItem.Icon></MenuFlyoutItem>
+                <MenuFlyoutItem Text="{local:Tr Fr='Favori', En='Favourite'}" Tag="gardée" Click="OnFavoriteMenu" KeyboardAcceleratorTextOverride="F"><MenuFlyoutItem.Icon><FontIcon Glyph="&#xEB51;" /></MenuFlyoutItem.Icon></MenuFlyoutItem>
+                <MenuFlyoutItem Text="{local:Tr Fr='Informations', En='Information'}" Click="OnInfoMenu" KeyboardAcceleratorTextOverride="I"><MenuFlyoutItem.Icon><FontIcon Glyph="&#xE946;" /></MenuFlyoutItem.Icon></MenuFlyoutItem>
+                <MenuFlyoutItem Text="{local:Tr Fr='Plein écran', En='Full screen'}" Click="OnFullScreen" KeyboardAcceleratorTextOverride="F11"><MenuFlyoutItem.Icon><FontIcon Glyph="&#xE740;" /></MenuFlyoutItem.Icon></MenuFlyoutItem>
                 <MenuFlyoutSeparator />
-                <MenuFlyoutItem Text="Restaurer" Tag="jetée" Click="OnRestore"><MenuFlyoutItem.Icon><FontIcon Glyph="&#xE777;" /></MenuFlyoutItem.Icon></MenuFlyoutItem>
-                <MenuFlyoutItem Text="Mettre à la corbeille" Tag="gardée" Click="OnDelete" KeyboardAcceleratorTextOverride="Suppr"><MenuFlyoutItem.Icon><FontIcon Glyph="&#xE74D;" /></MenuFlyoutItem.Icon></MenuFlyoutItem>
+                <MenuFlyoutItem Text="{local:Tr Fr='Restaurer', En='Restore'}" Tag="jetée" Click="OnRestore"><MenuFlyoutItem.Icon><FontIcon Glyph="&#xE777;" /></MenuFlyoutItem.Icon></MenuFlyoutItem>
+                <MenuFlyoutItem Text="{local:Tr Fr='Mettre à la corbeille', En='Move to trash'}" Tag="gardée" Click="OnDelete" KeyboardAcceleratorTextOverride="{local:Tr Fr='Suppr', En='Delete'}"><MenuFlyoutItem.Icon><FontIcon Glyph="&#xE74D;" /></MenuFlyoutItem.Icon></MenuFlyoutItem>
             </MenuFlyout>
         </Grid.Resources>
         <Grid.ColumnDefinitions>
@@ -61,7 +62,7 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <Button x:Name="BackButton" Click="OnClose" Style="{StaticResource SubtleButtonStyle}"
-                    ToolTipService.ToolTip="Revenir (Échap)" AutomationProperties.Name="Revenir">
+                    ToolTipService.ToolTip="{local:Tr Fr='Revenir (Échap)', En='Back (Esc)'}" AutomationProperties.Name="{local:Tr Fr='Revenir', En='Back'}">
                 <SymbolIcon Symbol="Back" />
             </Button>
             <StackPanel Grid.Column="1" VerticalAlignment="Center">
@@ -70,37 +71,37 @@
             </StackPanel>
             <StackPanel x:Name="Actions" Grid.Column="2" Orientation="Horizontal" Spacing="4">
                 <ToggleButton x:Name="FavoriteButton" Style="{StaticResource DefaultToggleButtonStyle}" Click="OnFavorite"
-                              ToolTipService.ToolTip="Favori" AutomationProperties.Name="Favori">
+                              ToolTipService.ToolTip="{local:Tr Fr='Favori', En='Favourite'}" AutomationProperties.Name="{local:Tr Fr='Favori', En='Favourite'}">
                     <FontIcon Glyph="&#xEB51;" />
                 </ToggleButton>
-                <Button Click="OnExport" ToolTipService.ToolTip="Exporter l'original" AutomationProperties.Name="Exporter l'original">
+                <Button Click="OnExport" ToolTipService.ToolTip="{local:Tr Fr=&quot;Exporter l'original&quot;, En='Export original'}" AutomationProperties.Name="{local:Tr Fr=&quot;Exporter l'original&quot;, En='Export original'}">
                     <FontIcon Glyph="&#xE896;" />
                 </Button>
-                <Button x:Name="RestoreButton" Content="Restaurer" Click="OnRestore" Visibility="Collapsed" Style="{StaticResource AccentButtonStyle}"
-                        ToolTipService.ToolTip="Sortir cet élément de la corbeille" />
-                <Button x:Name="DeleteButton" Click="OnDelete" ToolTipService.ToolTip="Mettre à la corbeille" AutomationProperties.Name="Mettre à la corbeille">
+                <Button x:Name="RestoreButton" Content="{local:Tr Fr='Restaurer', En='Restore'}" Click="OnRestore" Visibility="Collapsed" Style="{StaticResource AccentButtonStyle}"
+                        ToolTipService.ToolTip="{local:Tr Fr='Sortir cet élément de la corbeille', En='Take this item out of the trash'}" />
+                <Button x:Name="DeleteButton" Click="OnDelete" ToolTipService.ToolTip="{local:Tr Fr='Mettre à la corbeille', En='Move to trash'}" AutomationProperties.Name="{local:Tr Fr='Mettre à la corbeille', En='Move to trash'}">
                     <FontIcon Glyph="&#xE74D;" />
                 </Button>
                 <ToggleButton x:Name="TextButton" Style="{StaticResource DefaultToggleButtonStyle}" Click="OnTextToggled"
-                              ToolTipService.ToolTip="Lire le texte de la photo (T)" AutomationProperties.Name="Lire le texte">
+                              ToolTipService.ToolTip="{local:Tr Fr='Lire le texte de la photo (T)', En='Read the text in the photo (T)'}" AutomationProperties.Name="{local:Tr Fr='Lire le texte', En='Read text'}">
                     <FontIcon Glyph="&#xE8D2;" />
                 </ToggleButton>
-                <Button x:Name="SimilarButton" Click="OnSimilar" ToolTipService.ToolTip="Photos qui ressemblent" AutomationProperties.Name="Photos qui ressemblent">
+                <Button x:Name="SimilarButton" Click="OnSimilar" ToolTipService.ToolTip="{local:Tr Fr='Photos qui ressemblent', En='Similar photos'}" AutomationProperties.Name="{local:Tr Fr='Photos qui ressemblent', En='Similar photos'}">
                     <FontIcon Glyph="&#xECA5;" /> <!-- pas une loupe : on la prenait pour un zoom -->
                 </Button>
                 <ToggleButton x:Name="EditButton" Style="{StaticResource DefaultToggleButtonStyle}" Click="OnEditToggled"
-                              ToolTipService.ToolTip="Retoucher : pivoter, retourner, recadrer" AutomationProperties.Name="Retoucher">
+                              ToolTipService.ToolTip="{local:Tr Fr='Retoucher : pivoter, retourner, recadrer', En='Edit: rotate, flip, crop'}" AutomationProperties.Name="{local:Tr Fr='Retoucher', En='Edit'}">
                     <FontIcon Glyph="&#xE70F;" />
                 </ToggleButton>
                 <ToggleButton x:Name="SlideButton" Style="{StaticResource DefaultToggleButtonStyle}" Click="OnSlideshow"
-                              ToolTipService.ToolTip="Diaporama (D)" AutomationProperties.Name="Diaporama">
+                              ToolTipService.ToolTip="{local:Tr Fr='Diaporama (D)', En='Slideshow (D)'}" AutomationProperties.Name="{local:Tr Fr='Diaporama', En='Slideshow'}">
                     <FontIcon Glyph="&#xE786;" />
                 </ToggleButton>
-                <Button Click="OnFullScreen" ToolTipService.ToolTip="Plein écran (F11)" AutomationProperties.Name="Plein écran">
+                <Button Click="OnFullScreen" ToolTipService.ToolTip="{local:Tr Fr='Plein écran (F11)', En='Full screen (F11)'}" AutomationProperties.Name="{local:Tr Fr='Plein écran', En='Full screen'}">
                     <FontIcon Glyph="&#xE740;" />
                 </Button>
                 <ToggleButton x:Name="InfoButton" Style="{StaticResource DefaultToggleButtonStyle}"
-                              Click="OnInfoToggled" ToolTipService.ToolTip="Informations" AutomationProperties.Name="Informations">
+                              Click="OnInfoToggled" ToolTipService.ToolTip="{local:Tr Fr='Informations', En='Information'}" AutomationProperties.Name="{local:Tr Fr='Informations', En='Information'}">
                     <FontIcon Glyph="&#xE946;" />
                 </ToggleButton>
             </StackPanel>
@@ -126,11 +127,11 @@
             <MediaPlayerElement x:Name="Player" AreTransportControlsEnabled="True" AutoPlay="True" Visibility="Collapsed"
                                 ContextFlyout="{StaticResource PhotoMenu}" />
             <Button x:Name="PrevButton" Click="OnPrev" HorizontalAlignment="Left" Margin="16,0" Width="44" Height="44"
-                    CornerRadius="22" Opacity="0.8" AutomationProperties.Name="Photo précédente">
+                    CornerRadius="22" Opacity="0.8" AutomationProperties.Name="{local:Tr Fr='Photo précédente', En='Previous photo'}">
                 <SymbolIcon Symbol="Back" />
             </Button>
             <Button x:Name="NextButton" Click="OnNext" HorizontalAlignment="Right" Margin="16,0" Width="44" Height="44"
-                    CornerRadius="22" Opacity="0.8" AutomationProperties.Name="Photo suivante">
+                    CornerRadius="22" Opacity="0.8" AutomationProperties.Name="{local:Tr Fr='Photo suivante', En='Next photo'}">
                 <SymbolIcon Symbol="Forward" />
             </Button>
             <!-- Lire le texte (comme Google Lens) : les actions, sous la photo -->
@@ -143,9 +144,9 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <TextBlock x:Name="TextInfo" VerticalAlignment="Center" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
-                <Button Grid.Column="1" Content="Copier tout le texte" Click="OnCopyAllText" />
-                <Button x:Name="SearchTextButton" Grid.Column="2" Content="Chercher dans mes photos" Click="OnSearchText" IsEnabled="False"
-                        ToolTipService.ToolTip="Les autres photos qui contiennent la ligne choisie" />
+                <Button Grid.Column="1" Content="{local:Tr Fr='Copier tout le texte', En='Copy all text'}" Click="OnCopyAllText" />
+                <Button x:Name="SearchTextButton" Grid.Column="2" Content="{local:Tr Fr='Chercher dans mes photos', En='Search my photos'}" Click="OnSearchText" IsEnabled="False"
+                        ToolTipService.ToolTip="{local:Tr Fr='Les autres photos qui contiennent la ligne choisie', En='Other photos that contain the chosen line'}" />
             </Grid>
             <!-- Éditeur de retouche, comme Photos de Windows : cadre à poignées, formats, pivoter, retourner -->
             <Grid x:Name="Editor" Visibility="Collapsed" Background="#FF0B0B0C">
@@ -167,28 +168,28 @@
                     <ProgressRing x:Name="EditRing" IsActive="False" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Grid>
                 <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="6" Margin="0,0,0,14">
-                    <Button Click="OnRotateLeft" ToolTipService.ToolTip="Pivoter à gauche" AutomationProperties.Name="Pivoter à gauche">
+                    <Button Click="OnRotateLeft" ToolTipService.ToolTip="{local:Tr Fr='Pivoter à gauche', En='Rotate left'}" AutomationProperties.Name="{local:Tr Fr='Pivoter à gauche', En='Rotate left'}">
                         <FontIcon Glyph="&#xE7AD;" RenderTransformOrigin="0.5,0.5">
                             <FontIcon.RenderTransform><ScaleTransform ScaleX="-1" /></FontIcon.RenderTransform>
                         </FontIcon>
                     </Button>
-                    <Button Click="OnRotateRight" ToolTipService.ToolTip="Pivoter à droite" AutomationProperties.Name="Pivoter à droite">
+                    <Button Click="OnRotateRight" ToolTipService.ToolTip="{local:Tr Fr='Pivoter à droite', En='Rotate right'}" AutomationProperties.Name="{local:Tr Fr='Pivoter à droite', En='Rotate right'}">
                         <FontIcon Glyph="&#xE7AD;" />
                     </Button>
-                    <Button Click="OnFlipHorizontal" ToolTipService.ToolTip="Retourner gauche-droite" AutomationProperties.Name="Retourner gauche-droite">
+                    <Button Click="OnFlipHorizontal" ToolTipService.ToolTip="{local:Tr Fr='Retourner gauche-droite', En='Flip horizontally'}" AutomationProperties.Name="{local:Tr Fr='Retourner gauche-droite', En='Flip horizontally'}">
                         <FontIcon Glyph="&#xE8AB;" />
                     </Button>
-                    <Button Click="OnFlipVertical" ToolTipService.ToolTip="Retourner haut-bas" AutomationProperties.Name="Retourner haut-bas">
+                    <Button Click="OnFlipVertical" ToolTipService.ToolTip="{local:Tr Fr='Retourner haut-bas', En='Flip vertically'}" AutomationProperties.Name="{local:Tr Fr='Retourner haut-bas', En='Flip vertically'}">
                         <FontIcon Glyph="&#xE8AB;" RenderTransformOrigin="0.5,0.5">
                             <FontIcon.RenderTransform><RotateTransform Angle="90" /></FontIcon.RenderTransform>
                         </FontIcon>
                     </Button>
                     <ComboBox x:Name="RatioBox" MinWidth="120" VerticalAlignment="Center" SelectionChanged="OnRatioChanged"
-                              ToolTipService.ToolTip="Format du cadre" AutomationProperties.Name="Format du cadre" />
-                    <Button Content="Réinitialiser" Click="OnEditReset" ToolTipService.ToolTip="Revenir à la photo d'origine (Enregistrer pour confirmer)" />
+                              ToolTipService.ToolTip="{local:Tr Fr='Format du cadre', En='Crop ratio'}" AutomationProperties.Name="{local:Tr Fr='Format du cadre', En='Crop ratio'}" />
+                    <Button Content="{local:Tr Fr='Réinitialiser', En='Reset'}" Click="OnEditReset" ToolTipService.ToolTip="{local:Tr Fr=&quot;Revenir à la photo d'origine (Enregistrer pour confirmer)&quot;, En='Back to the original photo (Save to confirm)'}" />
                     <Rectangle Width="1" Height="24" Margin="6,0" Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
-                    <Button Content="Annuler" Click="OnEditCancel" />
-                    <Button x:Name="EditSave" Content="Enregistrer" Style="{StaticResource AccentButtonStyle}" Click="OnEditSave" />
+                    <Button Content="{local:Tr Fr='Annuler', En='Cancel'}" Click="OnEditCancel" />
+                    <Button x:Name="EditSave" Content="{local:Tr Fr='Enregistrer', En='Save'}" Style="{StaticResource AccentButtonStyle}" Click="OnEditSave" />
                     <TextBlock x:Name="EditInfo" VerticalAlignment="Center" FontSize="12" Opacity="0.8" Margin="8,0,0,0" />
                 </StackPanel>
             </Grid>

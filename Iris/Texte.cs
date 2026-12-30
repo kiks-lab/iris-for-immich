@@ -23,10 +23,10 @@ static class Lecture
         try
         {
             var boxes = await api.OcrAsync(id);
-            if (boxes.Length > 0) return ([.. boxes.Select(b => new TextZone(b.Text, Bounds(b)))], "lu par Immich");
+            if (boxes.Length > 0) return ([.. boxes.Select(b => new TextZone(b.Text, Bounds(b)))], Tr("lu par Immich", "read by Immich"));
         }
         catch (HttpRequestException) { } // pas d'OCR sur ce serveur : Windows prend le relais
-        return (await LocalAsync(await api.ImageAsync(id, "preview", ct)), "lu par Windows sur ce PC");
+        return (await LocalAsync(await api.ImageAsync(id, "preview", ct)), Tr("lu par Windows sur ce PC", "read by Windows on this PC"));
     }
 
     static Rect Bounds(OcrBox b)
@@ -39,7 +39,7 @@ static class Lecture
     public static async Task<List<TextZone>> LocalAsync(byte[] image)
     {
         var engine = OcrEngine.TryCreateFromUserProfileLanguages()
-            ?? throw new IrisException("La lecture de texte de Windows n'est pas installée pour ta langue (Paramètres → Heure et langue → Langue).");
+            ?? throw new IrisException(Tr("La lecture de texte de Windows n'est pas installée pour ta langue (Paramètres → Heure et langue → Langue).", "Windows text recognition isn't installed for your language (Settings → Time & language → Language & region)."));
         using var stream = new MemoryStream(image);
         var decoder = await BitmapDecoder.CreateAsync(stream.AsRandomAccessStream());
         var scale = Math.Min(1.0, OcrEngine.MaxImageDimension / (double)Math.Max(decoder.PixelWidth, decoder.PixelHeight));
@@ -92,18 +92,19 @@ public sealed partial class Viewer
         TextLayer.Visibility = TextBar.Visibility = Visibility.Visible;
         Wake();
         SearchTextButton.IsEnabled = false;
-        TextInfo.Text = "Lecture du texte…";
+        TextInfo.Text = Tr("Lecture du texte…", "Reading text…");
         try
         {
             var (found, source) = await Lecture.ReadAsync(ids[index], ct);
             if (gen != textGen) return;
             zones = found;
             DrawZones();
-            TextInfo.Text = found.Count == 0 ? "Aucun texte trouvé dans cette photo."
-                : $"{found.Count} ligne{(found.Count > 1 ? "s" : "")} de texte, {source}. Clique sur une ligne pour la copier.";
+            TextInfo.Text = found.Count == 0 ? Tr("Aucun texte trouvé dans cette photo.", "No text found in this photo.")
+                : Tr($"{found.Count} ligne{(found.Count > 1 ? "s" : "")} de texte, {source}. Clique sur une ligne pour la copier.",
+                    $"{found.Count} line{(found.Count == 1 ? "" : "s")} of text, {source}. Click a line to copy it.");
         }
         catch (OperationCanceledException) { }
-        catch (Exception ex) { if (gen == textGen) TextInfo.Text = "Lecture impossible. " + Erreur.Text(ex); }
+        catch (Exception ex) { if (gen == textGen) TextInfo.Text = Tr("Lecture impossible. ", "Couldn't read the text. ") + Erreur.Text(ex); }
     }
 
     void CloseText()
@@ -154,7 +155,8 @@ public sealed partial class Viewer
         box.Background = new SolidColorBrush(Windows.UI.Color.FromArgb(110, c.R, c.G, c.B));
         CopyText(z.Text);
         SearchTextButton.IsEnabled = true;
-        TextInfo.Text = $"Copié : « {(z.Text.Length <= 60 ? z.Text : z.Text[..57] + "…")} »";
+        var copied = z.Text.Length <= 60 ? z.Text : z.Text[..57] + "…";
+        TextInfo.Text = Tr($"Copié : « {copied} »", $"Copied: “{copied}”");
     }
 
     void OnCopyAllText(object sender, RoutedEventArgs e)
@@ -163,7 +165,7 @@ public sealed partial class Viewer
         // Ordre de lecture : de haut en bas par rangées, puis de gauche à droite.
         var lines = zones.OrderBy(z => Math.Round((z.Box.Y + z.Box.Height / 2) * 40)).ThenBy(z => z.Box.X).Select(z => z.Text);
         CopyText(string.Join(Environment.NewLine, lines));
-        TextInfo.Text = $"Tout le texte est copié ({zones.Count} ligne{(zones.Count > 1 ? "s" : "")}).";
+        TextInfo.Text = Tr($"Tout le texte est copié ({zones.Count} ligne{(zones.Count > 1 ? "s" : "")}).", $"All the text is copied ({zones.Count} line{(zones.Count == 1 ? "" : "s")}).");
     }
 
     // La ligne choisie, cherchée dans le texte de toutes les photos (recherche « Texte dans l'image »).

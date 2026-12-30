@@ -3,8 +3,8 @@ namespace Iris;
 /// Immich écrit les pays en anglais (« Japan ») : leur nom français. Vérifié par le projet Iris.Verif.
 public static class Pays
 {
-    /// Le nom français ; tel quel s'il s'écrit pareil (« France », « Canada ») ou s'il est inconnu.
-    public static string? Fr(string? english) => english is not null && names.TryGetValue(english.Trim(), out var fr) ? fr : english;
+    /// Le nom dans la langue d'Iris. En français : tel quel s'il s'écrit pareil (« France », « Canada ») ou s'il est inconnu.
+    public static string? Name(string? english) => !En && english is not null && names.TryGetValue(english.Trim(), out var fr) ? fr : english;
 
     static readonly Dictionary<string, string> names = Table.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
         .Select(l => l.Split('='))

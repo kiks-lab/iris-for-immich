@@ -13,9 +13,9 @@ public sealed partial class LoginPage : Page
         if (Immich.Remembered() is not { } last) return;
         // La session a expiré : tout est déjà rempli, sauf le mot de passe.
         (HomeBox.Text, PublicBox.Text, EmailBox.Text) = last;
-        Welcome.Text = "Reconnecte-toi";
+        Welcome.Text = Tr("Reconnecte-toi", "Sign in again");
         Intro.Visibility = Visibility.Collapsed;
-        Expired.Message = "Retape ton mot de passe pour continuer." + (Uploader.HasPending ? " Les photos en attente partiront ensuite." : "");
+        Expired.Message = Tr("Retape ton mot de passe pour continuer.", "Type your password again to continue.") + (Uploader.HasPending ? Tr(" Les photos en attente partiront ensuite.", " Waiting photos will be uploaded afterwards.") : "");
         Expired.IsOpen = true;
         Loaded += (_, _) => PasswordBox.Focus(FocusState.Programmatic);
     }
@@ -37,8 +37,8 @@ public sealed partial class LoginPage : Page
         Error.IsOpen = false;
         string?[] typed = [Adresse.Clean(HomeBox.Text), Adresse.Clean(PublicBox.Text)];
         var urls = typed.OfType<string>().Distinct().ToArray();
-        if (urls.Length == 0) { Show("Indique l'adresse de ton serveur Immich."); return; }
-        if (EmailBox.Text.Trim().Length == 0 || PasswordBox.Password.Length == 0) { Show("Indique ton e-mail et ton mot de passe."); return; }
+        if (urls.Length == 0) { Show(Tr("Indique l'adresse de ton serveur Immich.", "Enter the address of your Immich server.")); return; }
+        if (EmailBox.Text.Trim().Length == 0 || PasswordBox.Password.Length == 0) { Show(Tr("Indique ton e-mail et ton mot de passe.", "Enter your email and password.")); return; }
 
         LoginButton.IsEnabled = false;
         Busy.IsActive = true;
@@ -51,7 +51,7 @@ public sealed partial class LoginPage : Page
             Frame.Navigate(typeof(LibraryPage), api);
         }
         catch (IrisException ex) { Show(ex.Message); }
-        catch (Exception ex) { Show("Connexion impossible. " + Erreur.Text(ex)); }
+        catch (Exception ex) { Show(Tr("Connexion impossible. ", "Couldn't sign in. ") + Erreur.Text(ex)); }
         finally { LoginButton.IsEnabled = true; Busy.IsActive = false; }
     }
 

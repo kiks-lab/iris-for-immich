@@ -27,7 +27,7 @@ public sealed partial class MainWindow : Window
             return;
         }
         askedNetwork = network;
-        NetworkBar.Message = network.Length > 0 && publicWorks ? "Réseau inconnu : Iris passe par l'adresse publique. Si tu es chez toi, fais confiance à ce réseau."
+        NetworkBar.Message = network.Length > 0 && publicWorks ? Tr("Réseau inconnu : Iris passe par l'adresse publique. Si tu es chez toi, fais confiance à ce réseau.", "Unknown network: Iris is using the public address. If you are at home, trust this network.")
             : Reseau.Why(network);
         NetworkButton.Visibility = network.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         NetworkBar.IsClosable = publicWorks; // sinon c'est l'écran « hors ligne » : la question reste
@@ -58,7 +58,7 @@ public sealed partial class MainWindow : Window
     {
         var turn = ++workTurn;
         WorkText.Text = text;
-        WorkButton.Content = "Fermer";
+        WorkButton.Content = Tr("Fermer", "Close");
         WorkBar.Visibility = Visibility.Collapsed;
         WorkPanel.Visibility = Visibility.Visible;
         await Task.Delay(10000);
@@ -69,12 +69,12 @@ public sealed partial class MainWindow : Window
     /// run reçoit de quoi le dire (le texte, et la part faite de 0 à 1) et le signal d'arrêt.
     public async Task WorkAsync(Func<Action<string, double>, CancellationToken, Task> run)
     {
-        if (work is not null) throw new IrisException("Un export est déjà en cours : attends qu'il finisse, ou arrête-le.");
+        if (work is not null) throw new IrisException(Tr("Un export est déjà en cours : attends qu'il finisse, ou arrête-le.", "An export is already running: wait for it to finish, or stop it."));
         using var stop = work = new CancellationTokenSource();
         workTurn++;
         WorkBar.Value = 0;
         WorkBar.Visibility = Visibility.Visible;
-        WorkButton.Content = "Arrêter";
+        WorkButton.Content = Tr("Arrêter", "Stop");
         WorkText.Text = "";
         WorkPanel.Visibility = Visibility.Visible;
         try { await run((text, part) => { WorkText.Text = text; WorkBar.Value = part; }, stop.Token); }

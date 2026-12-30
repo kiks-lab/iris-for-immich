@@ -15,13 +15,12 @@ public sealed record PhotoRow(Cell[] Cells, double RowHeight) : Row(RowHeight);
 public static class Frise
 {
     public const double HeaderHeight = 64;
-    static readonly CultureInfo Fr = new("fr-FR");
 
     /// « 2026-12-01 » → « Décembre 2026 ».
     public static string MonthTitle(string timeBucket)
     {
-        var t = DateTime.ParseExact(timeBucket[..10], "yyyy-MM-dd", CultureInfo.InvariantCulture).ToString("MMMM yyyy", Fr);
-        return char.ToUpper(t[0], Fr) + t[1..];
+        var t = DateTime.ParseExact(timeBucket[..10], "yyyy-MM-dd", CultureInfo.InvariantCulture).ToString("MMMM yyyy", Culture);
+        return char.ToUpper(t[0], Culture) + t[1..];
     }
 
     /// Couleur moyenne d'un ThumbHash (0xRRGGBB), affichée tant que la vignette n'est pas arrivée.

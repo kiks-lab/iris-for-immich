@@ -21,7 +21,7 @@ static class Sauvegarde
     static bool scanning;
 
     /// Où en est la sauvegarde (affiché dans Paramètres).
-    public static string Status { get; private set; } = "Pas encore vérifiée.";
+    public static string Status { get; private set; } = Tr("Pas encore vérifiée.", "Not checked yet.");
     public static Action? StatusShown;
 
     public static void Start(DispatcherQueue queue)
@@ -77,14 +77,14 @@ static class Sauvegarde
     public static async Task ScanAsync()
     {
         if (scanning || Immich.Current is not { } api) return;
-        if (Prefs.Current.BackupFolders.Count == 0) { Say("Aucun dossier suivi."); return; }
+        if (Prefs.Current.BackupFolders.Count == 0) { Say(Tr("Aucun dossier suivi.", "No backed-up folders.")); return; }
         scanning = true;
         try
         {
             await api.ConnectAsync();
             if (Prefs.Current.BackupHomeOnly && !api.Url.StartsWith("http://", StringComparison.OrdinalIgnoreCase))
             {
-                Say(api.Skipped ? UnknownNetwork : "En pause : Iris passe par l'adresse publique (la sauvegarde attend l'adresse de la maison).");
+                Say(api.Skipped ? UnknownNetwork : Tr("En pause : Iris passe par l'adresse publique (la sauvegarde attend l'adresse de la maison).", "Paused: Iris is using the public address (backup waits for the home address)."));
                 return;
             }
             // Autre compte ou autre serveur : ce qui était « déjà envoyé » ne l'est pas ici.
@@ -104,11 +104,11 @@ static class Sauvegarde
             }
             // « À jour » seulement si tout est vraiment sur le serveur.
             var text = new List<string>();
-            if (missing.Count > 0) text.Add($"Dossier introuvable, rien n'y est sauvegardé (renommé, déplacé ou débranché ?) : {string.Join(", ", missing)}.");
-            if (fresh.Count > 0) text.Add($"{Files(fresh.Count)} dans la file des Envois à {DateTime.Now:HH:mm}.");
-            if (waiting > 0) text.Add($"{Files(waiting)} en cours d'envoi.");
-            if (no > 0) text.Add($"{Files(no)} {(no == 1 ? "pas sauvegardé, refusé" : "pas sauvegardés, refusés")} par le serveur (détail dans Envois).");
-            Say(text.Count > 0 ? string.Join(" ", text) : $"À jour (vérifié à {DateTime.Now:HH:mm}).");
+            if (missing.Count > 0) text.Add(Tr($"Dossier introuvable, rien n'y est sauvegardé (renommé, déplacé ou débranché ?) : {string.Join(", ", missing)}.", $"Folder not found, nothing in it is backed up (renamed, moved or unplugged?): {string.Join(", ", missing)}."));
+            if (fresh.Count > 0) text.Add(Tr($"{Files(fresh.Count)} dans la file des Envois à {DateTime.Now:HH:mm}.", $"{Files(fresh.Count)} added to Uploads at {DateTime.Now:HH:mm}."));
+            if (waiting > 0) text.Add(Tr($"{Files(waiting)} en cours d'envoi.", $"{Files(waiting)} being uploaded."));
+            if (no > 0) text.Add(Tr($"{Files(no)} {(no == 1 ? "pas sauvegardé, refusé" : "pas sauvegardés, refusés")} par le serveur (détail dans Envois).", $"{Files(no)} not backed up, refused by the server (details in Uploads)."));
+            Say(text.Count > 0 ? string.Join(" ", text) : Tr($"À jour (vérifié à {DateTime.Now:HH:mm}).", $"Up to date (checked at {DateTime.Now:HH:mm})."));
             if (fresh.Count == 0) return;
             foreach (var item in Uploader.Add(fresh.Keys, backup: true))
             {
@@ -117,13 +117,13 @@ static class Sauvegarde
                 item.PropertyChanged += (_, _) => OnItem(item, stamp);
             }
         }
-        catch (Exception ex) { Say(api.Skipped && Erreur.IsNetwork(ex) ? UnknownNetwork : "Vérification impossible. " + Erreur.Text(ex)); }
+        catch (Exception ex) { Say(api.Skipped && Erreur.IsNetwork(ex) ? UnknownNetwork : Tr("Vérification impossible. ", "Couldn't check. ") + Erreur.Text(ex)); }
         finally { scanning = false; }
     }
 
-    const string UnknownNetwork = "En pause : réseau inconnu (la sauvegarde attend l'adresse de la maison). Si tu es chez toi, fais confiance à ce réseau.";
+    static string UnknownNetwork => Tr("En pause : réseau inconnu (la sauvegarde attend l'adresse de la maison). Si tu es chez toi, fais confiance à ce réseau.", "Paused: unknown network (backup waits for the home address). If you are at home, trust this network.");
 
-    static string Files(int n) => n == 1 ? "1 fichier" : $"{n} fichiers";
+    static string Files(int n) => n == 1 ? Tr("1 fichier", "1 file") : Tr($"{n} fichiers", $"{n} files");
 
     static void OnItem(UploadItem item, string stamp)
     {

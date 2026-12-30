@@ -49,7 +49,7 @@ static class SearchLists
             ?? Cities.FirstOrDefault(c => string.Compare(c, typed, CultureInfo.InvariantCulture, same) == 0) ?? typed;
     }
 
-    public static string? PersonName(string? id) => id is null ? null : People.FirstOrDefault(p => p.Id == id)?.Name ?? "1 personne";
+    public static string? PersonName(string? id) => id is null ? null : People.FirstOrDefault(p => p.Id == id)?.Name ?? Tr("1 personne", "1 person");
 
     /// Villes qui contiennent le texte tapé, celles qui commencent par lui d'abord.
     public static List<string>? MatchCities(string text)
@@ -86,15 +86,15 @@ public sealed partial class FilterChips : StackPanel
     void Build()
     {
         Children.Clear();
-        Add("Personnes", SearchLists.PersonName(q.PersonId), PersonFlyout, q with { PersonId = null });
-        Add("Lieu", q.City, CityFlyout, q with { City = null });
+        Add(Tr("Personnes", "People"), SearchLists.PersonName(q.PersonId), PersonFlyout, q with { PersonId = null });
+        Add(Tr("Lieu", "Place"), q.City, CityFlyout, q with { City = null });
         Add("Date", DateLabel(), DateFlyout, q with { From = null, To = null });
-        Add("Média", q.Type switch { "IMAGE" => "Photos", "VIDEO" => "Vidéos", _ => null }, MediaFlyout, q with { Type = null });
-        Add("Appareil", q.Make, MakeFlyout, q with { Make = null });
-        Add("Texte dans l'image", q.Ocr, OcrFlyout, q with { Ocr = null });
+        Add(Tr("Média", "Media"), q.Type switch { "IMAGE" => "Photos", "VIDEO" => Tr("Vidéos", "Videos"), _ => null }, MediaFlyout, q with { Type = null });
+        Add(Tr("Appareil", "Camera"), q.Make, MakeFlyout, q with { Make = null });
+        Add(Tr("Texte dans l'image", "Text in image"), q.Ocr, OcrFlyout, q with { Ocr = null });
         if (q with { Text = "", Mode = "smart" } != new SearchQuery(""))
         {
-            var clear = new HyperlinkButton { Content = "Effacer les filtres", VerticalAlignment = VerticalAlignment.Center };
+            var clear = new HyperlinkButton { Content = Tr("Effacer les filtres", "Clear filters"), VerticalAlignment = VerticalAlignment.Center };
             clear.Click += (_, _) => Apply(new SearchQuery(q.Text, Mode: q.Mode));
             Children.Add(clear);
         }
@@ -103,16 +103,16 @@ public sealed partial class FilterChips : StackPanel
     string? DateLabel() => (q.From, q.To) switch
     {
         (null, null) => null,
-        ({ } f, null) => "depuis le " + f.ToString("d MMM yyyy"),
-        (null, { } t) => "jusqu'au " + t.ToString("d MMM yyyy"),
-        ({ } f, { } t) => $"{f:d MMM yyyy} → {t:d MMM yyyy}",
+        ({ } f, null) => Tr("depuis le ", "since ") + f.ToString("d MMM yyyy", Culture),
+        (null, { } t) => Tr("jusqu'au ", "until ") + t.ToString("d MMM yyyy", Culture),
+        ({ } f, { } t) => $"{f.ToString("d MMM yyyy", Culture)} → {t.ToString("d MMM yyyy", Culture)}",
     };
 
     void Add(string label, string? value, Func<FlyoutBase> flyout, SearchQuery without)
     {
         var b = new DropDownButton
         {
-            Content = value is null ? label : $"{label} : {value}",
+            Content = value is null ? label : Tr($"{label} : {value}", $"{label}: {value}"),
             Flyout = flyout(),
         };
         if (value is not null)
@@ -120,7 +120,7 @@ public sealed partial class FilterChips : StackPanel
             b.Style = (Style)Application.Current.Resources["AccentButtonStyle"];
             AddRemove(b.Flyout, without);
         }
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(b, "Filtre " + label);
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(b, Tr("Filtre " + label, label + " filter"));
         Children.Add(b);
     }
 
@@ -130,11 +130,11 @@ public sealed partial class FilterChips : StackPanel
         if (f is MenuFlyout m)
         {
             m.Items.Insert(0, new MenuFlyoutSeparator());
-            m.Items.Insert(0, Item("Retirer ce filtre", () => Apply(without)));
+            m.Items.Insert(0, Item(Tr("Retirer ce filtre", "Remove this filter"), () => Apply(without)));
         }
         else if (f is Flyout { Content: StackPanel p })
         {
-            var remove = new Button { Content = "Retirer ce filtre" };
+            var remove = new Button { Content = Tr("Retirer ce filtre", "Remove this filter") };
             remove.Click += (_, _) => { f.Hide(); Apply(without); };
             p.Children.Add(remove);
         }
@@ -149,7 +149,7 @@ public sealed partial class FilterChips : StackPanel
 
     FlyoutBase PersonFlyout()
     {
-        var box = new TextBox { PlaceholderText = "Chercher un nom" };
+        var box = new TextBox { PlaceholderText = Tr("Chercher un nom", "Search for a name") };
         var list = new ListView { MaxHeight = 360, IsItemClickEnabled = true, SelectionMode = ListViewSelectionMode.None };
         var f = new Flyout();
         void Fill() => list.ItemsSource = SearchLists.People.Where(p => p.Name.Contains(box.Text.Trim(), StringComparison.CurrentCultureIgnoreCase))
@@ -168,7 +168,7 @@ public sealed partial class FilterChips : StackPanel
 
     FlyoutBase CityFlyout()
     {
-        var box = new AutoSuggestBox { PlaceholderText = "ex. Paris", QueryIcon = new SymbolIcon(Symbol.Find), Text = q.City ?? "" };
+        var box = new AutoSuggestBox { PlaceholderText = Tr("ex. Paris", "e.g. Paris"), QueryIcon = new SymbolIcon(Symbol.Find), Text = q.City ?? "" };
         var f = new Flyout();
         box.TextChanged += (s, e) => { if (e.Reason == AutoSuggestionBoxTextChangeReason.UserInput) s.ItemsSource = SearchLists.MatchCities(s.Text); };
         box.QuerySubmitted += (s, e) =>
@@ -184,11 +184,11 @@ public sealed partial class FilterChips : StackPanel
 
     FlyoutBase DateFlyout()
     {
-        var from = Dialogs.Calendar("Du", q.From);
-        var to = Dialogs.Calendar("Au", q.To);
+        var from = Dialogs.Calendar(Tr("Du", "From"), q.From);
+        var to = Dialogs.Calendar(Tr("Au", "To"), q.To);
         from.Width = to.Width = 146;
-        (from.PlaceholderText, to.PlaceholderText) = ("début", "fin");
-        var ok = new Button { Content = "Appliquer", Style = (Style)Application.Current.Resources["AccentButtonStyle"] };
+        (from.PlaceholderText, to.PlaceholderText) = (Tr("début", "start"), Tr("fin", "end"));
+        var ok = new Button { Content = Tr("Appliquer", "Apply"), Style = (Style)Application.Current.Resources["AccentButtonStyle"] };
         var f = new Flyout();
         ok.Click += (_, _) =>
         {
@@ -207,7 +207,7 @@ public sealed partial class FilterChips : StackPanel
     {
         var m = new MenuFlyout();
         m.Items.Add(Item("Photos", () => Apply(q with { Type = "IMAGE" })));
-        m.Items.Add(Item("Vidéos", () => Apply(q with { Type = "VIDEO" })));
+        m.Items.Add(Item(Tr("Vidéos", "Videos"), () => Apply(q with { Type = "VIDEO" })));
         return m;
     }
 
@@ -215,13 +215,13 @@ public sealed partial class FilterChips : StackPanel
     {
         var m = new MenuFlyout();
         foreach (var make in SearchLists.Makes) m.Items.Add(Item(make, () => Apply(q with { Make = make })));
-        if (m.Items.Count == 0) m.Items.Add(new MenuFlyoutItem { Text = "Aucun appareil connu", IsEnabled = false });
+        if (m.Items.Count == 0) m.Items.Add(new MenuFlyoutItem { Text = Tr("Aucun appareil connu", "No known camera"), IsEnabled = false });
         return m;
     }
 
     FlyoutBase OcrFlyout()
     {
-        var box = new TextBox { PlaceholderText = "ex. facture", Text = q.Ocr ?? "" };
+        var box = new TextBox { PlaceholderText = Tr("ex. facture", "e.g. invoice"), Text = q.Ocr ?? "" };
         var f = new Flyout();
         void Go()
         {
@@ -230,7 +230,7 @@ public sealed partial class FilterChips : StackPanel
             Apply(q with { Ocr = box.Text.Trim() });
         }
         box.KeyDown += (_, e) => { if (e.Key == Windows.System.VirtualKey.Enter) { e.Handled = true; Go(); } };
-        var ok = new Button { Content = "Rechercher", Style = (Style)Application.Current.Resources["AccentButtonStyle"] };
+        var ok = new Button { Content = Tr("Rechercher", "Search"), Style = (Style)Application.Current.Resources["AccentButtonStyle"] };
         ok.Click += (_, _) => Go();
         f.Content = Panel(box, ok);
         return f;

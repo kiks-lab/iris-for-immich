@@ -7,6 +7,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="..\Iris\Langue.cs" Link="Langue.cs" />
     <Compile Include="..\Iris\Frise.cs" Link="Frise.cs" />
     <Compile Include="..\Iris\Pays.cs" Link="Pays.cs" />
     <Compile Include="..\Iris\Adresse.cs" Link="Adresse.cs" />

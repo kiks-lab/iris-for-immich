@@ -2,40 +2,41 @@
 <UserControl
     x:Class="Iris.SearchBar"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Iris">
 
     <!-- La grande barre de recherche en haut (comme Google Photos), avec ses filtres. -->
     <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-        <ComboBox x:Name="ModeBox" SelectedIndex="0" Width="150" VerticalAlignment="Center" AutomationProperties.Name="Type de recherche"
-                  ToolTipService.ToolTip="Où chercher le texte tapé">
-            <x:String>Contexte</x:String>
-            <x:String>Nom du fichier</x:String>
-            <x:String>Description</x:String>
-            <x:String>Texte dans l'image</x:String>
-            <x:String>Chemin complet</x:String>
+        <ComboBox x:Name="ModeBox" SelectedIndex="0" Width="150" VerticalAlignment="Center" AutomationProperties.Name="{local:Tr Fr='Type de recherche', En='Search type'}"
+                  ToolTipService.ToolTip="{local:Tr Fr='Où chercher le texte tapé', En='Where to search for the text you type'}">
+            <ComboBoxItem Content="{local:Tr Fr='Contexte', En='Context'}" />
+            <ComboBoxItem Content="{local:Tr Fr='Nom du fichier', En='File name'}" />
+            <ComboBoxItem Content="Description" />
+            <ComboBoxItem Content="{local:Tr Fr=&quot;Texte dans l'image&quot;, En='Text in image'}" />
+            <ComboBoxItem Content="{local:Tr Fr='Chemin complet', En='Full path'}" />
         </ComboBox>
-        <AutoSuggestBox x:Name="Box" Width="420" PlaceholderText="Rechercher : « chien à la plage », « anniversaire »…"
-                        QueryIcon="Find" QuerySubmitted="OnSubmitted" TextChanged="OnTyping" AutomationProperties.Name="Rechercher dans les photos" />
-        <Button x:Name="FiltersButton" Content="Filtres" AutomationProperties.Name="Filtres de recherche">
+        <AutoSuggestBox x:Name="Box" Width="420" PlaceholderText="{local:Tr Fr='Rechercher : « chien à la plage », « anniversaire »…', En='Search: “dog on the beach”, “birthday”…'}"
+                        QueryIcon="Find" QuerySubmitted="OnSubmitted" TextChanged="OnTyping" AutomationProperties.Name="{local:Tr Fr='Rechercher dans les photos', En='Search your photos'}" />
+        <Button x:Name="FiltersButton" Content="{local:Tr Fr='Filtres', En='Filters'}" AutomationProperties.Name="{local:Tr Fr='Filtres de recherche', En='Search filters'}">
             <Button.Flyout>
                 <Flyout x:Name="FiltersFlyout" Opening="OnFiltersOpening" Placement="BottomEdgeAlignedRight">
                     <StackPanel Width="300" Spacing="10">
-                        <ComboBox x:Name="PersonBox" Header="Personne" PlaceholderText="Tout le monde" HorizontalAlignment="Stretch" />
-                        <AutoSuggestBox x:Name="CityBox" Header="Ville" PlaceholderText="ex. Paris" TextChanged="OnCityTyping" />
+                        <ComboBox x:Name="PersonBox" Header="{local:Tr Fr='Personne', En='Person'}" PlaceholderText="{local:Tr Fr='Tout le monde', En='Everyone'}" HorizontalAlignment="Stretch" />
+                        <AutoSuggestBox x:Name="CityBox" Header="{local:Tr Fr='Ville', En='City'}" PlaceholderText="{local:Tr Fr='ex. Paris', En='e.g. Paris'}" TextChanged="OnCityTyping" />
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <CalendarDatePicker x:Name="FromBox" Language="fr-FR" FirstDayOfWeek="Monday" Header="Du" Width="146" PlaceholderText="début" />
-                            <CalendarDatePicker x:Name="ToBox" Language="fr-FR" FirstDayOfWeek="Monday" Header="Au" Width="146" PlaceholderText="fin" />
+                            <CalendarDatePicker x:Name="FromBox" FirstDayOfWeek="Monday" Header="{local:Tr Fr='Du', En='From'}" Width="146" PlaceholderText="{local:Tr Fr='début', En='start'}" />
+                            <CalendarDatePicker x:Name="ToBox" FirstDayOfWeek="Monday" Header="{local:Tr Fr='Au', En='To'}" Width="146" PlaceholderText="{local:Tr Fr='fin', En='end'}" />
                         </StackPanel>
-                        <ComboBox x:Name="MakeBox" Header="Appareil" PlaceholderText="Tous" HorizontalAlignment="Stretch" />
-                        <TextBox x:Name="OcrBox" Header="Texte dans l'image" PlaceholderText="ex. facture" />
+                        <ComboBox x:Name="MakeBox" Header="{local:Tr Fr='Appareil', En='Camera'}" PlaceholderText="{local:Tr Fr='Tous', En='All'}" HorizontalAlignment="Stretch" />
+                        <TextBox x:Name="OcrBox" Header="{local:Tr Fr=&quot;Texte dans l'image&quot;, En='Text in image'}" PlaceholderText="{local:Tr Fr='ex. facture', En='e.g. invoice'}" />
                         <ComboBox x:Name="TypeBox" Header="Type" SelectedIndex="0" HorizontalAlignment="Stretch">
-                            <x:String>Photos et vidéos</x:String>
-                            <x:String>Photos</x:String>
-                            <x:String>Vidéos</x:String>
+                            <ComboBoxItem Content="{local:Tr Fr='Photos et vidéos', En='Photos and videos'}" />
+                            <ComboBoxItem Content="Photos" />
+                            <ComboBoxItem Content="{local:Tr Fr='Vidéos', En='Videos'}" />
                         </ComboBox>
                         <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-                            <Button Content="Effacer" Click="OnClear" />
-                            <Button Content="Rechercher" Style="{StaticResource AccentButtonStyle}" Click="OnApply" />
+                            <Button Content="{local:Tr Fr='Effacer', En='Clear'}" Click="OnClear" />
+                            <Button Content="{local:Tr Fr='Rechercher', En='Search'}" Style="{StaticResource AccentButtonStyle}" Click="OnApply" />
                         </StackPanel>
                     </StackPanel>
                 </Flyout>

@@ -31,7 +31,7 @@ sealed class Morceaux : IDisposable
             slow.CancelAfter(TimeSpan.FromSeconds(30));
             await m.RequestAsync(0, slow.Token);
             var content = m.response!.Content.Headers;
-            m.Size = content.ContentRange?.Length ?? content.ContentLength ?? throw new HttpIOException(HttpRequestError.InvalidResponse, "taille inconnue");
+            m.Size = content.ContentRange?.Length ?? content.ContentLength ?? throw new HttpIOException(HttpRequestError.InvalidResponse, Tr("taille inconnue", "unknown size"));
             if (content.ContentType?.MediaType is { } type && type.StartsWith("video/")) m.Type = type;
             return m;
         }
@@ -105,7 +105,7 @@ sealed class Morceaux : IDisposable
                 while (at < start)
                 {
                     var n = await body!.ReadAsync(skip.AsMemory(0, (int)Math.Min(skip.Length, start - at)), slow.Token).ConfigureAwait(false);
-                    if (n == 0) throw new IOException("vidéo coupée");
+                    if (n == 0) throw new IOException(Tr("vidéo coupée", "video cut off"));
                     at += n;
                 }
                 await body!.ReadExactlyAsync(data, slow.Token).ConfigureAwait(false);

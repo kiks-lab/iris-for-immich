@@ -1,4 +1,3 @@
-using System.Globalization;
 using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -16,7 +15,6 @@ namespace Iris;
 public sealed partial class MapView : Grid
 {
     const int TileSize = 256;
-    static readonly CultureInfo Fr = new("fr-FR");
 
     /// Demande d'afficher une photo sur la carte (lien « Voir sur la carte » de la photo en grand).
     public static event Action<MapMarker>? ShowRequested;
@@ -61,11 +59,11 @@ public sealed partial class MapView : Grid
         RowDefinitions.Add(new RowDefinition());
 
         var header = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Margin = new Thickness(28, 20, 28, 12) };
-        header.Children.Add(new TextBlock { Text = "Carte", Style = (Style)Application.Current.Resources["TitleTextBlockStyle"] });
+        header.Children.Add(new TextBlock { Text = Tr("Carte", "Map"), Style = (Style)Application.Current.Resources["TitleTextBlockStyle"] });
         header.Children.Add(count);
-        header.Children.Add(Small("", "Zoomer", () => ZoomBy(1, Center())));
-        header.Children.Add(Small("", "Dézoomer", () => ZoomBy(-1, Center())));
-        header.Children.Add(Small("", "Toutes les photos", () => { if (loaded) FitAll(); }));
+        header.Children.Add(Small("", Tr("Zoomer", "Zoom in"), () => ZoomBy(1, Center())));
+        header.Children.Add(Small("", Tr("Dézoomer", "Zoom out"), () => ZoomBy(-1, Center())));
+        header.Children.Add(Small("", Tr("Toutes les photos", "All photos"), () => { if (loaded) FitAll(); }));
         Children.Add(header);
 
         surface.Clip = clip;
@@ -77,7 +75,7 @@ public sealed partial class MapView : Grid
             HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom,
             Child = new HyperlinkButton
             {
-                Content = "© les contributeurs d'OpenStreetMap", FontSize = 10, Padding = new Thickness(0), MinHeight = 0,
+                Content = Tr("© les contributeurs d'OpenStreetMap", "© OpenStreetMap contributors"), FontSize = 10, Padding = new Thickness(0), MinHeight = 0,
                 Foreground = new SolidColorBrush(Colors.White), NavigateUri = new Uri("https://www.openstreetmap.org/copyright"),
             },
         };
@@ -88,7 +86,7 @@ public sealed partial class MapView : Grid
         Children.Add(surface);
         Children.Add(ring);
         Children.Add(message);
-        var retry = new Button { Content = "Réessayer" };
+        var retry = new Button { Content = Tr("Réessayer", "Try again") };
         retry.Click += (_, _) => _ = LoadAsync();
         message.ActionButton = retry;
         CardsView.OnF5(this, () => _ = LoadAsync());
@@ -137,7 +135,7 @@ public sealed partial class MapView : Grid
             var first = !loaded;
             markers = found;
             loaded = true;
-            count.Text = markers.Length == 1 ? "1 photo géolocalisée" : $"{markers.Length.ToString("N0", Fr)} photos géolocalisées";
+            count.Text = markers.Length == 1 ? Tr("1 photo géolocalisée", "1 geotagged photo") : Tr($"{markers.Length.ToString("N0", Culture)} photos géolocalisées", $"{markers.Length.ToString("N0", Culture)} geotagged photos");
             if (!first && pendingCenter is null && !fitPending) { Regroup(); Render(); return; }
             if (pendingCenter is null) fitPending = true;
             ApplyPending();
@@ -145,7 +143,7 @@ public sealed partial class MapView : Grid
         catch (Exception ex)
         {
             if (await MainWindow.Instance.LeaveIfExpiredAsync(ex)) return;
-            message.Message = ex is IrisException ? ex.Message : "Impossible de charger la carte. " + Erreur.Text(ex);
+            message.Message = ex is IrisException ? ex.Message : Tr("Impossible de charger la carte. ", "Couldn't load the map. ") + Erreur.Text(ex);
             message.IsOpen = true;
         }
         finally { ring.IsActive = false; }
@@ -412,7 +410,7 @@ public sealed partial class MapView : Grid
             {
                 Background = accent, CornerRadius = new CornerRadius(9),
                 Padding = new Thickness(6, 1, 6, 1), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
-                Child = new TextBlock { Text = g.Items.Count.ToString("N0", Fr), FontSize = 11, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = new SolidColorBrush(Colors.White) },
+                Child = new TextBlock { Text = g.Items.Count.ToString("N0", Culture), FontSize = 11, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = new SolidColorBrush(Colors.White) },
             });
         var root = new StackPanel { Width = mark ? 120 : 64, Spacing = 2 };
         root.Children.Add(bubble);
@@ -421,13 +419,13 @@ public sealed partial class MapView : Grid
             root.Children.Add(new Border
             {
                 Background = accent, CornerRadius = new CornerRadius(9), Padding = new Thickness(8, 1, 8, 2), HorizontalAlignment = HorizontalAlignment.Center,
-                Child = new TextBlock { Text = "Cette photo", FontSize = 12, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = (Brush)Application.Current.Resources["TextOnAccentFillColorPrimaryBrush"] },
+                Child = new TextBlock { Text = Tr("Cette photo", "This photo"), FontSize = 12, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = (Brush)Application.Current.Resources["TextOnAccentFillColorPrimaryBrush"] },
             });
             Canvas.SetZIndex(root, 1);
         }
         var place = Place(g);
         ToolTipService.SetToolTip(root, (place ?? "Photos") + " · " + (g.Items.Count == 1 ? "1 photo" : $"{g.Items.Count} photos"));
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(root, (mark ? "Cette photo, " : "") + (place ?? "Photos"));
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(root, (mark ? Tr("Cette photo, ", "This photo, ") : "") + (place ?? "Photos"));
         root.Tapped += (_, e) => { e.Handled = true; Open(g); };
         _ = Thumb(image, mark ? shown!.Id : g.Items[0].Id);
         return root;
@@ -445,13 +443,13 @@ public sealed partial class MapView : Grid
         var cities = g.Items.Select(m => m.City).Where(c => !string.IsNullOrEmpty(c)).Distinct().ToList();
         if (cities.Count == 1) return cities[0];
         var countries = g.Items.Select(m => m.Country).Where(c => !string.IsNullOrEmpty(c)).Distinct().ToList();
-        return countries.Count == 1 ? Pays.Fr(countries[0]) : null;
+        return countries.Count == 1 ? Pays.Name(countries[0]) : null;
     }
 
     void Open(Group g)
     {
         var cities = g.Items.Select(m => m.City).Where(c => !string.IsNullOrEmpty(c)).Distinct().ToList();
-        if (g.Items.Count <= 300) { SpotOpened?.Invoke(Place(g) ?? "Photos à cet endroit", [.. g.Items.Select(m => m.Id)]); return; }
+        if (g.Items.Count <= 300) { SpotOpened?.Invoke(Place(g) ?? Tr("Photos à cet endroit", "Photos at this place"), [.. g.Items.Select(m => m.Id)]); return; }
         if (cities.Count == 1) { CityOpened?.Invoke(cities[0]!); return; }   // toute la ville, par la recherche
         if (zoom < 16)
         {
@@ -464,7 +462,7 @@ public sealed partial class MapView : Grid
             Render();
             return;
         }
-        SpotOpened?.Invoke(Place(g) ?? "Photos à cet endroit", [.. g.Items.Take(300).Select(m => m.Id)]);
+        SpotOpened?.Invoke(Place(g) ?? Tr("Photos à cet endroit", "Photos at this place"), [.. g.Items.Take(300).Select(m => m.Id)]);
     }
 
     void ZoomBy(int delta, Point at)

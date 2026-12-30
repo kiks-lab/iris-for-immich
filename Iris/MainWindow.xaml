@@ -29,7 +29,7 @@
         <!-- En http sur un réseau pas encore reconnu -->
         <InfoBar x:Name="NetworkBar" Grid.Row="1" Severity="Warning" IsOpen="False">
             <InfoBar.ActionButton>
-                <Button x:Name="NetworkButton" Content="Je suis chez moi" Click="OnTrustNetwork" />
+                <Button x:Name="NetworkButton" Content="{local:Tr Fr='Je suis chez moi', En='I am at home'}" Click="OnTrustNetwork" />
             </InfoBar.ActionButton>
         </InfoBar>
         <Frame x:Name="RootFrame" Grid.Row="2" />

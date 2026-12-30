@@ -86,14 +86,14 @@ Iris : l'application Windows pour les photos Immich.
 IRIS, unofficial Windows app for Immich / appli Windows non officielle pour Immich
 https://github.com/kiks-lab/iris-for-immich
 
-ENGLISH (the interface itself is in French only)
+ENGLISH (Iris follows the language of Windows; to change it: Settings > Iris > Language)
 1. Extract the whole folder first. Do not start Iris.exe from inside the zip.
 2. Open Iris.exe. Windows may warn you because the app is not signed: More info > Run anyway.
 3. Enter your Immich server address, e-mail and password.
 Update: close Iris and replace this folder. Settings are kept.
 Remove: delete this folder, and %LOCALAPPDATA%\Iris for settings and cache.
 
-FRANÇAIS
+FRANÇAIS (Iris suit la langue de Windows ; pour en changer : Paramètres > Iris > Language / Langue)
 1. Extrais d'abord tout le dossier. Ne lance pas Iris.exe depuis le zip.
 2. Ouvre Iris.exe. Windows peut afficher un avertissement, car l'appli n'est pas signée : Informations complémentaires > Exécuter quand même.
 3. Entre l'adresse de ton serveur Immich, ton e-mail et ton mot de passe.

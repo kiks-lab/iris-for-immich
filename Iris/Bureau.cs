@@ -74,8 +74,10 @@ static partial class Bureau
             asking = true;
             try
             {
-                if (!await Dialogs.ConfirmAsync("Fermer Iris pendant l'envoi ?",
-                        (n == 1 ? "1 photo n'est pas encore partie" : $"{n} photos ne sont pas encore parties") + ". L'envoi reprendra à la prochaine ouverture d'Iris.", "Fermer Iris")) return;
+                if (!await Dialogs.ConfirmAsync(Tr("Fermer Iris pendant l'envoi ?", "Close Iris while uploading?"),
+                        Tr((n == 1 ? "1 photo n'est pas encore partie" : $"{n} photos ne sont pas encore parties") + ". L'envoi reprendra à la prochaine ouverture d'Iris.",
+                            (n == 1 ? "1 photo hasn't been uploaded yet" : $"{n} photos haven't been uploaded yet") + ". Uploading will resume next time you open Iris."),
+                        Tr("Fermer Iris", "Close Iris"))) return;
             }
             catch (Exception ex) { Log.Write(ex); } // une autre question est déjà ouverte : on ferme, l'envoi reprendra
             finally { asking = false; }
@@ -146,10 +148,10 @@ static partial class Bureau
     static void Menu()
     {
         var menu = CreatePopupMenu();
-        AppendMenu(menu, MF_STRING, 1, "Ouvrir Iris");
-        AppendMenu(menu, MF_STRING, 2, "Sauvegarder maintenant");
+        AppendMenu(menu, MF_STRING, 1, Tr("Ouvrir Iris", "Open Iris"));
+        AppendMenu(menu, MF_STRING, 2, Tr("Sauvegarder maintenant", "Back up now"));
         AppendMenu(menu, MF_SEPARATOR, 0, "");
-        AppendMenu(menu, MF_STRING, 3, "Quitter Iris");
+        AppendMenu(menu, MF_STRING, 3, Tr("Quitter Iris", "Quit Iris"));
         GetCursorPos(out var p);
         SetForegroundWindow(hwnd); // sinon le menu ne se ferme pas quand on clique ailleurs
         var choice = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_RIGHTBUTTON, p.X, p.Y, 0, hwnd, IntPtr.Zero);

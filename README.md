@@ -9,7 +9,7 @@ Iris shows your Immich library in a real Windows app (WinUI 3, C#, .NET 10): no 
 ![An album open in Iris](docs/album.jpg)
 
 > **Before you start**
-> - The interface is **in French only** for now. Help with an English version is welcome.
+> - Iris speaks **English and French**. It follows the language of Windows; you can change it in Settings.
 > - This is a personal project, shared as it is.
 > - Iris is not made or endorsed by the Immich team.
 > - Keep a backup of your photos, as [Immich itself advises](https://docs.immich.app/administration/backup-and-restore).

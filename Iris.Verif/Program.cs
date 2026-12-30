@@ -3,6 +3,12 @@ using Iris;
 int fails = 0;
 void Check(bool ok, string what) { Console.WriteLine((ok ? "OK    " : "ÉCHEC ") + what); if (!ok) fails++; }
 
+Langue.En = true;
+Check(Pays.Name("Japan") == "Japan", "pays en anglais");
+Check(Frise.MonthTitle("2026-12-01") == "December 2026" && Tr("un", "one") == "one", "titre du mois en anglais");
+Check(Tr(0, "photo", "photos", "photo", "photos") == "photos" && Tr(1, "photo", "photos", "photo", "photos") == "photo", "pluriel anglais");
+Langue.En = false;
+Check(Tr(0, "photo", "photos", "photo", "photos") == "photo" && Tr(2, "photo", "photos", "photo", "photos") == "photos", "pluriel français");
 Check(Frise.MonthTitle("2026-12-01") == "Décembre 2026", "titre du mois");
 Check(Frise.MonthTitle("1994-06-01T00:00:00.000Z") == "Juin 1994", "titre du mois, ancien format de date");
 
@@ -44,8 +50,8 @@ Check(Frise.OffsetOf(null, noel) == TimeZoneInfo.Local.GetUtcOffset(noel) && Fri
 // Appareil et pays, tels qu'on les lit dans les informations.
 Check(Frise.Camera("Canon", "Canon EOS R6") == "Canon EOS R6" && Frise.Camera("NIKON CORPORATION", "NIKON D750") == "NIKON D750", "marque pas répétée");
 Check(Frise.Camera("SONY", "ILCE-7M4") == "SONY ILCE-7M4" && Frise.Camera("Google", null) == "Google" && Frise.Camera(null, "X100") == "X100" && Frise.Camera(null, " ") is null, "marque et modèle");
-Check(Pays.Fr("Japan") == "Japon" && Pays.Fr("United States of America") == "États-Unis" && Pays.Fr("Russian Federation") == "Russie", "pays en français");
-Check(Pays.Fr("France") == "France" && Pays.Fr("Atlantide") == "Atlantide" && Pays.Fr(null) is null, "pays inconnu ou identique : tel quel");
+Check(Pays.Name("Japan") == "Japon" && Pays.Name("United States of America") == "États-Unis" && Pays.Name("Russian Federation") == "Russie", "pays en français");
+Check(Pays.Name("France") == "France" && Pays.Name("Atlantide") == "Atlantide" && Pays.Name(null) is null, "pays inconnu ou identique : tel quel");
 
 // Adresse du serveur telle qu'on la tape.
 Check(Adresse.Clean("nas.local:2283") == "http://nas.local:2283" && Adresse.Clean(" NAS:2283/ ") == "http://NAS:2283" && Adresse.Clean("192.168.1.10:2283") == "http://192.168.1.10:2283", "adresse de la maison : http");

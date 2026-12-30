@@ -33,7 +33,7 @@ public sealed partial class Viewer
 
     // Formats proposés ; les paires portrait/paysage s'échangent quand on pivote.
     static readonly (string Label, double Value)[] Ratios =
-        [("Libre", 0), ("Original", -1), ("Carré", 1), ("4:3", 4 / 3.0), ("3:4", 3 / 4.0), ("3:2", 1.5), ("2:3", 2 / 3.0), ("16:9", 16 / 9.0), ("9:16", 9 / 16.0)];
+        [(Tr("Libre", "Free"), 0), ("Original", -1), (Tr("Carré", "Square"), 1), ("4:3", 4 / 3.0), ("3:4", 3 / 4.0), ("3:2", 1.5), ("2:3", 2 / 3.0), ("16:9", 16 / 9.0), ("9:16", 9 / 16.0)];
 
     void OnEditToggled(object sender, RoutedEventArgs e)
     {
@@ -54,7 +54,7 @@ public sealed partial class Viewer
         if (current is not { } a || isVideo || editing) { EditButton.IsChecked = false; return; }
         CloseText();
         var ext = System.IO.Path.GetExtension(a.OriginalFileName).ToLowerInvariant();
-        if (ext is ".gif" or ".svg") { EditButton.IsChecked = false; PlaceText.Text = "Immich ne sait pas retoucher les GIF et les SVG."; return; }
+        if (ext is ".gif" or ".svg") { EditButton.IsChecked = false; PlaceText.Text = Tr("Immich ne sait pas retoucher les GIF et les SVG.", "Immich can't edit GIF and SVG files."); return; }
         StopSlideshow();
         Zoomer.ChangeView(0, 0, 1, true);
         drawMode = Prefs.Current.CropMode == "tracer";
@@ -71,7 +71,7 @@ public sealed partial class Viewer
         hadEdits = false;
         EditSave.IsEnabled = false;
         EditImage.Source = null;
-        EditInfo.Text = drawMode ? "Trace le cadre sur la photo avec la souris." : "Tire les poignées blanches pour recadrer ; glisse le cadre pour le déplacer.";
+        EditInfo.Text = drawMode ? Tr("Trace le cadre sur la photo avec la souris.", "Draw the crop frame on the photo with the mouse.") : Tr("Tire les poignées blanches pour recadrer ; glisse le cadre pour le déplacer.", "Drag the white handles to crop; drag the frame to move it.");
         Editor.Visibility = Visibility.Visible;
         Wake();
         EditRing.IsActive = true;
@@ -84,7 +84,7 @@ public sealed partial class Viewer
             if (current?.Id != a.Id || !EditorOpen) return;
             // Taille de l'original : celle de l'EXIF, tournée si l'aperçu est dans l'autre sens (orientation de l'appareil).
             double ew = a.ExifInfo?.ExifImageWidth ?? 0, eh = a.ExifInfo?.ExifImageHeight ?? 0;
-            if (ew <= 0 || eh <= 0) { CloseEditor(); PlaceText.Text = "Taille d'origine inconnue : Immich ne peut pas retoucher cette photo."; return; }
+            if (ew <= 0 || eh <= 0) { CloseEditor(); PlaceText.Text = Tr("Taille d'origine inconnue : Immich ne peut pas retoucher cette photo.", "Original size unknown: Immich can't edit this photo."); return; }
             if (bitmap.PixelWidth != bitmap.PixelHeight && ew != eh && (ew > eh) != (bitmap.PixelWidth > bitmap.PixelHeight)) (ew, eh) = (eh, ew);
             var steps = await api.EditsAsync(a.Id);
             if (current?.Id != a.Id || !EditorOpen) return;
@@ -118,7 +118,7 @@ public sealed partial class Viewer
         {
             if (current?.Id != a.Id) return;
             CloseEditor();
-            PlaceText.Text = "Immich n'a pas d'aperçu de cette photo : il ne peut pas la retoucher.";
+            PlaceText.Text = Tr("Immich n'a pas d'aperçu de cette photo : il ne peut pas la retoucher.", "Immich has no preview of this photo: it can't edit it.");
         }
         catch (Exception ex) { CloseEditor(); await Dialogs.ErrorAsync(ex); }
         finally { EditRing.IsActive = false; }
@@ -265,7 +265,7 @@ public sealed partial class Viewer
         editing = true;
         EditSave.IsEnabled = false;
         EditRing.IsActive = true;
-        EditInfo.Text = "Enregistrement…";
+        EditInfo.Text = Tr("Enregistrement…", "Saving…");
         try
         {
             var api = Immich.Current!;
@@ -288,7 +288,7 @@ public sealed partial class Viewer
     async Task AfterEditAsync(string id, byte[] old)
     {
         changed = true; // la frise se recharge en fermant la photo
-        PlaceText.Text = "Retouche enregistrée : l'image se met à jour…";
+        PlaceText.Text = Tr("Retouche enregistrée : l'image se met à jour…", "Edit saved: the picture is updating…");
         var api = Immich.Current!;
         for (int k = 0; k < 10; k++)
         {
@@ -455,7 +455,7 @@ public sealed partial class Viewer
     async void OnEditDate(object sender, RoutedEventArgs e)
     {
         if (current is not { } a) return;
-        if (await Dialogs.DateAsync("Date de la photo", Dialogs.LocalTime(a.LocalDateTime)) is not { } when) return;
+        if (await Dialogs.DateAsync(Tr("Date de la photo", "Photo date"), Dialogs.LocalTime(a.LocalDateTime)) is not { } when) return;
         try
         {
             await Immich.Current!.SetDateAsync([a.Id], when);
@@ -468,7 +468,7 @@ public sealed partial class Viewer
     async void OnEditPlace(object sender, RoutedEventArgs e)
     {
         if (current is not { } a) return;
-        if (await Dialogs.PlaceAsync("Lieu de la photo") is not { } p) return;
+        if (await Dialogs.PlaceAsync(Tr("Lieu de la photo", "Photo location")) is not { } p) return;
         try
         {
             await Immich.Current!.SetLocationAsync([a.Id], p.Lat, p.Lon);

@@ -320,7 +320,7 @@ sealed partial class PhotoTile : Grid
         id = cell.Id;
         var plain = cell.Badge?.Contains(' ') == true; // taille de fichier (« 1,4 Go », « ▶ 2,1 Go ») : affichée telle quelle
         badge.Text = cell.Badge is null ? "" : plain ? cell.Badge! : "▶ " + cell.Badge;
-        AutomationProperties.SetName(this, cell.Badge is null ? "Photo" : plain ? "Fichier de " + cell.Badge!.TrimStart('▶', ' ') : "Vidéo de " + cell.Badge);
+        AutomationProperties.SetName(this, cell.Badge is null ? "Photo" : plain ? Tr("Fichier de ", "File, ") + cell.Badge!.TrimStart('▶', ' ') : Tr("Vidéo de ", "Video, ") + cell.Badge);
         Refresh();
         Background = new SolidColorBrush(ColorHelper.FromArgb(255, (byte)(cell.Color >> 16), (byte)(cell.Color >> 8), (byte)cell.Color));
         var ct = (cts = new CancellationTokenSource()).Token;
@@ -340,7 +340,7 @@ sealed partial class PhotoTile : Grid
             // Immich n'a pas d'aperçu (il le prépare encore, ou ne sait pas le faire, comme pour certains .hif) : on le dit, au lieu d'un carré gris.
             var soon = await Thumbs.JustArrivedAsync(cell.Id);
             if (ct.IsCancellationRequested) return;
-            ShowMissing(soon ? "Aperçu en cours…" : "Pas d'aperçu");
+            ShowMissing(soon ? Tr("Aperçu en cours…", "Preparing preview…") : Tr("Pas d'aperçu", "No preview"));
             if (!soon) return;
             try { await Task.Delay(TimeSpan.FromSeconds(wait), ct); }
             catch (OperationCanceledException) { return; }
@@ -398,7 +398,7 @@ static class Thumbs
     {
         var key = face ? "p:" + id : id;
         if (cache.TryGetValue(key, out var bytes)) return bytes;
-        if (!Guid.TryParse(id, out _)) throw new ArgumentException("identifiant invalide"); // l'id devient un nom de fichier
+        if (!Guid.TryParse(id, out _)) throw new ArgumentException(Tr("identifiant invalide", "invalid ID")); // l'id devient un nom de fichier
         var file = face ? Path.Combine(Dir, "visages", id + ".jpg") : Path.Combine(Dir, id[..2], id + ".webp");
         var secret = !face && Private.Contains(id);
         // La même vignette est parfois demandée de deux endroits à la fois (la photo en grand et sa case dans la bande du bas) :

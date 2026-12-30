@@ -8,17 +8,17 @@ public sealed partial class SettingsView : UserControl
 {
     static readonly Dictionary<string, string> FeatureNames = new()
     {
-        ["smartSearch"] = "Recherche intelligente (texte libre)",
-        ["facialRecognition"] = "Reconnaissance des visages",
-        ["duplicateDetection"] = "Détection des doublons",
-        ["map"] = "Carte",
-        ["reverseGeocoding"] = "Noms des lieux",
-        ["ocr"] = "Lecture du texte dans les images",
-        ["trash"] = "Corbeille",
-        ["search"] = "Recherche",
-        ["sidecar"] = "Fichiers XMP",
-        ["oauth"] = "Connexion OAuth",
-        ["passwordLogin"] = "Connexion par mot de passe",
+        ["smartSearch"] = Tr("Recherche intelligente (texte libre)", "Smart search (free text)"),
+        ["facialRecognition"] = Tr("Reconnaissance des visages", "Face recognition"),
+        ["duplicateDetection"] = Tr("Détection des doublons", "Duplicate detection"),
+        ["map"] = Tr("Carte", "Map"),
+        ["reverseGeocoding"] = Tr("Noms des lieux", "Place names"),
+        ["ocr"] = Tr("Lecture du texte dans les images", "Text recognition in images"),
+        ["trash"] = Tr("Corbeille", "Trash"),
+        ["search"] = Tr("Recherche", "Search"),
+        ["sidecar"] = Tr("Fichiers XMP", "XMP files"),
+        ["oauth"] = Tr("Connexion OAuth", "OAuth sign-in"),
+        ["passwordLogin"] = Tr("Connexion par mot de passe", "Password sign-in"),
     };
     readonly StackPanel page = new() { Spacing = 8, Padding = new Thickness(28, 20, 28, 28), MaxWidth = 760, HorizontalAlignment = HorizontalAlignment.Left };
 
@@ -32,37 +32,37 @@ public sealed partial class SettingsView : UserControl
     {
         var mine = ++turn;
         page.Children.Clear();
-        page.Children.Add(new TextBlock { Text = "Paramètres", Style = (Style)Application.Current.Resources["TitleTextBlockStyle"], Margin = new Thickness(0, 0, 0, 8) });
+        page.Children.Add(new TextBlock { Text = Tr("Paramètres", "Settings"), Style = (Style)Application.Current.Resources["TitleTextBlockStyle"], Margin = new Thickness(0, 0, 0, 8) });
         var api = Immich.Current!;
         var prefs = Prefs.Current;
 
         // Affichage (réglages d'Iris, appliqués tout de suite)
-        Section("Affichage");
-        var size = new Slider { Header = "Taille des vignettes", Minimum = 120, Maximum = 360, StepFrequency = 20, Value = prefs.RowHeight, MaxWidth = 360, HorizontalAlignment = HorizontalAlignment.Left };
+        Section(Tr("Affichage", "Display"));
+        var size = new Slider { Header = Tr("Taille des vignettes", "Thumbnail size"), Minimum = 120, Maximum = 360, StepFrequency = 20, Value = prefs.RowHeight, MaxWidth = 360, HorizontalAlignment = HorizontalAlignment.Left };
         size.ValueChanged += (_, e) => { prefs.RowHeight = e.NewValue; prefs.Save(); };
         page.Children.Add(size);
-        var order = new RadioButtons { Header = "Ordre de la frise", SelectedIndex = prefs.NewestFirst ? 0 : 1, Items = { "Plus récentes d'abord", "Plus anciennes d'abord" } };
+        var order = new RadioButtons { Header = Tr("Ordre de la frise", "Timeline order"), SelectedIndex = prefs.NewestFirst ? 0 : 1, Items = { Tr("Plus récentes d'abord", "Newest first"), Tr("Plus anciennes d'abord", "Oldest first") } };
         order.SelectionChanged += (_, _) => { prefs.NewestFirst = order.SelectedIndex == 0; prefs.Save(); };
         page.Children.Add(order);
-        page.Children.Add(Toggle("Souvenirs du jour au-dessus de la frise", prefs.ShowMemories, v => prefs.ShowMemories = v));
-        page.Children.Add(Toggle("Mettre la frise à jour toute seule (photos ajoutées ou supprimées ailleurs)", prefs.AutoRefresh, v => prefs.AutoRefresh = v));
+        page.Children.Add(Toggle(Tr("Souvenirs du jour au-dessus de la frise", "Today's memories above the timeline"), prefs.ShowMemories, v => prefs.ShowMemories = v));
+        page.Children.Add(Toggle(Tr("Mettre la frise à jour toute seule (photos ajoutées ou supprimées ailleurs)", "Keep the timeline up to date automatically (photos added or deleted elsewhere)"), prefs.AutoRefresh, v => prefs.AutoRefresh = v));
         int[] delays = [5, 10, 30, 60];
-        var delay = new ComboBox { Header = "Vérifier toutes les", ItemsSource = new[] { "5 secondes", "10 secondes", "30 secondes", "1 minute" },
+        var delay = new ComboBox { Header = Tr("Vérifier toutes les", "Check every"), ItemsSource = new[] { Tr("5 secondes", "5 seconds"), Tr("10 secondes", "10 seconds"), Tr("30 secondes", "30 seconds"), "1 minute" },
             SelectedIndex = Math.Max(0, Array.IndexOf(delays, prefs.RefreshSeconds)) };
         delay.SelectionChanged += (_, _) => { prefs.RefreshSeconds = delays[delay.SelectedIndex]; prefs.Save(); };
         page.Children.Add(delay);
 
         // Cache
-        Section("Cache sur ce PC");
+        Section(Tr("Cache sur ce PC", "Cache on this PC"));
         var cacheText = Text(CacheText());
         page.Children.Add(cacheText);
-        var clear = new Button { Content = "Vider le cache des vignettes" };
+        var clear = new Button { Content = Tr("Vider le cache des vignettes", "Clear thumbnail cache") };
         clear.Click += (_, _) =>
         {
             try { Directory.Delete(Thumbs.Dir, true); } catch (Exception) { } // déjà vide
             cacheText.Text = CacheText();
         };
-        var clearOriginals = new Button { Content = "Vider le cache des originaux" };
+        var clearOriginals = new Button { Content = Tr("Vider le cache des originaux", "Clear originals cache") };
         clearOriginals.Click += (_, _) => { Transfer.ClearOriginals(); cacheText.Text = CacheText(); };
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         row.Children.Add(clear);
@@ -70,23 +70,25 @@ public sealed partial class SettingsView : UserControl
         page.Children.Add(row);
 
         // Retouche
-        Section("Retouche");
-        var cropMode = new RadioButtons { Header = "Pour recadrer une photo" };
-        cropMode.Items.Add("Tirer les poignées d'un cadre (comme Photos de Windows)");
-        cropMode.Items.Add("Tracer le cadre à la souris");
+        Section(Tr("Retouche", "Editing"));
+        var cropMode = new RadioButtons { Header = Tr("Pour recadrer une photo", "To crop a photo") };
+        cropMode.Items.Add(Tr("Tirer les poignées d'un cadre (comme Photos de Windows)", "Drag the handles of a frame (like Windows Photos)"));
+        cropMode.Items.Add(Tr("Tracer le cadre à la souris", "Draw the frame with the mouse"));
         cropMode.SelectedIndex = prefs.CropMode == "tracer" ? 1 : 0;
         cropMode.SelectionChanged += (_, _) => { prefs.CropMode = cropMode.SelectedIndex == 1 ? "tracer" : "poignees"; prefs.Save(); };
         page.Children.Add(cropMode);
 
         // Sauvegarde de dossiers du PC et bureau Windows
-        Section("Sauvegarde de dossiers");
-        page.Children.Add(Text("Les nouvelles photos et vidéos de ces dossiers (et de leurs sous-dossiers) partent seules vers Immich, " +
-            "par la file des Envois. Celles déjà sur le serveur sont reconnues et sautées.", 0.7));
+        Section(Tr("Sauvegarde de dossiers", "Folder backup"));
+        page.Children.Add(Text(Tr("Les nouvelles photos et vidéos de ces dossiers (et de leurs sous-dossiers) partent seules vers Immich, " +
+            "par la file des Envois. Celles déjà sur le serveur sont reconnues et sautées.",
+            "New photos and videos in these folders (and their subfolders) are sent to Immich automatically, through Uploads. " +
+            "Those already on the server are recognised and skipped."), 0.7));
         var folders = new StackPanel { Spacing = 4 };
         void ShowFolders()
         {
             folders.Children.Clear();
-            if (prefs.BackupFolders.Count == 0) folders.Children.Add(Text("Aucun dossier suivi.", 0.6));
+            if (prefs.BackupFolders.Count == 0) folders.Children.Add(Text(Tr("Aucun dossier suivi.", "No backed-up folders."), 0.6));
             foreach (var f in prefs.BackupFolders.ToList())
             {
                 var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
@@ -101,12 +103,12 @@ public sealed partial class SettingsView : UserControl
                     row.Children.Add(b);
                     Menus.Add(menu.Items, label, glyph, click);
                 }
-                Act("Ouvrir", "\uE838", async () =>
+                Act(Tr("Ouvrir", "Open"), "\uE838", async () =>
                 {
                     if (Directory.Exists(f)) await Windows.System.Launcher.LaunchFolderPathAsync(f);
-                    else await Dialogs.ErrorAsync(new IrisException("Ce dossier n'existe plus (ou son disque n'est pas branché). « Remplacer… » permet d'en choisir un autre."));
+                    else await Dialogs.ErrorAsync(new IrisException(Tr("Ce dossier n'existe plus (ou son disque n'est pas branché). « Remplacer… » permet d'en choisir un autre.", "This folder no longer exists (or its drive isn't plugged in). Use “Replace…” to choose another one.")));
                 });
-                Act("Remplacer…", "\uE8AB", async () =>
+                Act(Tr("Remplacer…", "Replace…"), "\uE8AB", async () =>
                 {
                     if (await Transfer.PickFolderAsync() is not string other || prefs.BackupFolders.Contains(other, StringComparer.OrdinalIgnoreCase)) return;
                     prefs.BackupFolders[prefs.BackupFolders.IndexOf(f)] = other;
@@ -115,7 +117,7 @@ public sealed partial class SettingsView : UserControl
                     ShowFolders();
                     _ = Sauvegarde.ScanAsync();
                 });
-                Act("Retirer", "\uE711", () => { prefs.BackupFolders.Remove(f); prefs.Save(); Sauvegarde.Watch(); ShowFolders(); _ = Sauvegarde.ScanAsync(); }); // relu : l'état ne parle plus de ce dossier
+                Act(Tr("Retirer", "Remove"), "\uE711", () => { prefs.BackupFolders.Remove(f); prefs.Save(); Sauvegarde.Watch(); ShowFolders(); _ = Sauvegarde.ScanAsync(); }); // relu : l'état ne parle plus de ce dossier
                 row.ContextFlyout = menu;
                 row.Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent);
                 folders.Children.Add(row);
@@ -123,7 +125,7 @@ public sealed partial class SettingsView : UserControl
         }
         ShowFolders();
         page.Children.Add(folders);
-        var add = new Button { Content = "Ajouter un dossier…" };
+        var add = new Button { Content = Tr("Ajouter un dossier…", "Add a folder…") };
         add.Click += async (_, _) =>
         {
             if (await Transfer.PickFolderAsync() is not string folder || prefs.BackupFolders.Contains(folder, StringComparer.OrdinalIgnoreCase)) return;
@@ -133,31 +135,31 @@ public sealed partial class SettingsView : UserControl
             ShowFolders();
             _ = Sauvegarde.ScanAsync();
         };
-        var now = new Button { Content = "Vérifier maintenant" };
+        var now = new Button { Content = Tr("Vérifier maintenant", "Check now") };
         now.Click += (_, _) => _ = Sauvegarde.ScanAsync();
         var backupButtons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         backupButtons.Children.Add(add);
         backupButtons.Children.Add(now);
         page.Children.Add(backupButtons);
-        page.Children.Add(Toggle("Seulement à la maison (par l'adresse de la maison : rapide, et sans la limite de 100 Mo)",
+        page.Children.Add(Toggle(Tr("Seulement à la maison (par l'adresse de la maison : rapide, et sans la limite de 100 Mo)", "Only at home (through the home address: fast, and without the 100 MB limit)"),
             prefs.BackupHomeOnly, v => prefs.BackupHomeOnly = v));
         var status = Text(Sauvegarde.Status, 0.7);
         Sauvegarde.StatusShown = () => status.Text = Sauvegarde.Status;
         page.Children.Add(status);
 
-        Section("Bureau Windows");
-        page.Children.Add(Toggle("Fermer la fenêtre garde Iris près de l'horloge (la sauvegarde continue)", prefs.KeepInTray, v =>
+        Section(Tr("Bureau Windows", "Windows desktop"));
+        page.Children.Add(Toggle(Tr("Fermer la fenêtre garde Iris près de l'horloge (la sauvegarde continue)", "Closing the window keeps Iris near the clock (backup continues)"), prefs.KeepInTray, v =>
         {
             prefs.KeepInTray = v;
             if (v) Bureau.EnsureIcon(); else Bureau.RemoveIcon();
         }));
-        var startup = new ToggleSwitch { Header = "Lancer Iris avec Windows (cachée près de l'horloge)" };
+        var startup = new ToggleSwitch { Header = Tr("Lancer Iris avec Windows (cachée près de l'horloge)", "Start Iris with Windows (hidden near the clock)") };
         page.Children.Add(startup);
         var startupInfo = Text("", 0.6);
         page.Children.Add(startupInfo);
         var startsNow = await Bureau.StartsWithWindowsAsync();
         if (mine != turn) return;
-        if (startsNow is null) { startup.IsEnabled = false; startupInfo.Text = "Seulement dans la version installée d'Iris."; }
+        if (startsNow is null) { startup.IsEnabled = false; startupInfo.Text = Tr("Seulement dans la version installée d'Iris.", "Only in the installed version of Iris."); }
         else
         {
             startup.IsOn = startsNow.Value;
@@ -166,37 +168,52 @@ public sealed partial class SettingsView : UserControl
                 try
                 {
                     var on = await Bureau.SetStartsWithWindowsAsync(startup.IsOn);
-                    if (startup.IsOn && !on) startupInfo.Text = "Windows a refusé : réactive Iris dans Paramètres Windows → Applications → Démarrage.";
+                    if (startup.IsOn && !on) startupInfo.Text = Tr("Windows a refusé : réactive Iris dans Paramètres Windows → Applications → Démarrage.", "Windows refused: turn Iris back on in Windows Settings → Apps → Startup.");
                     else startupInfo.Text = "";
                 }
-                catch (Exception ex) { startupInfo.Text = "Impossible. " + Erreur.Text(ex); }
+                catch (Exception ex) { startupInfo.Text = Tr("Impossible. ", "Not possible. ") + Erreur.Text(ex); }
             };
         }
 
         Section("Iris");
         page.Children.Add(Text($"Version {Nouveautes.Version}"));
-        var news = new Button { Content = "Voir les nouveautés" };
+        // Toujours dans les deux langues : on doit s'y retrouver même si Iris est dans la mauvaise.
+        string[] codes = ["", "en", "fr"];
+        var language = new ComboBox { Header = "Language / Langue" };
+        foreach (var name in new[] { "Windows", "English", "Français" }) language.Items.Add(name);
+        language.SelectedIndex = Array.IndexOf(codes, Choice);
+        var languageInfo = Text("", 0.7);
+        language.SelectionChanged += (_, _) =>
+        {
+            try { Langue.Save(codes[language.SelectedIndex]); }
+            catch (Exception ex) { languageInfo.Text = Erreur.Text(ex); return; }
+            Microsoft.Windows.AppLifecycle.AppInstance.Restart("");
+            languageInfo.Text = Tr("Enregistré : relance Iris pour changer de langue.", "Saved: restart Iris to change the language."); // si Windows n'a pas pu relancer
+        };
+        page.Children.Add(language);
+        page.Children.Add(languageInfo);
+        var news = new Button { Content = Tr("Voir les nouveautés", "See what's new") };
         news.Click += async (_, _) => await Nouveautes.ShowAsync();
         page.Children.Add(news);
 
         // Compte et serveur
-        Section("Compte et serveur");
-        page.Children.Add(Text($"Connecté en tant que {api.Email}"));
-        page.Children.Add(Text($"Serveur : {api.Url}" + (api.Version.Length > 0 ? $" (Immich {api.Version})" : "")
-            + (api.Url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ? " : adresse de la maison" : " : adresse publique")));
+        Section(Tr("Compte et serveur", "Account and server"));
+        page.Children.Add(Text(Tr($"Connecté en tant que {api.Email}", $"Signed in as {api.Email}")));
+        page.Children.Add(Text(Tr($"Serveur : {api.Url}", $"Server: {api.Url}") + (api.Version.Length > 0 ? $" (Immich {api.Version})" : "")
+            + (api.Url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ? Tr(" : adresse de la maison", ": home address") : Tr(" : adresse publique", ": public address"))));
         // L'adresse de la maison : plus rapide, et sans la limite de 100 Mo des adresses publiques derrière Cloudflare.
         var homeBox = new TextBox
         {
-            Header = "Adresse à la maison (plus rapide ; permet d'envoyer les vidéos de plus de 100 Mo)",
-            PlaceholderText = "ex. 192.168.1.10:2283", MaxWidth = 360, HorizontalAlignment = HorizontalAlignment.Left,
+            Header = Tr("Adresse à la maison (plus rapide ; permet d'envoyer les vidéos de plus de 100 Mo)", "Home address (faster; lets you upload videos over 100 MB)"),
+            PlaceholderText = Tr("ex. 192.168.1.10:2283", "e.g. 192.168.1.10:2283"), MaxWidth = 360, HorizontalAlignment = HorizontalAlignment.Left,
             Text = api.Urls.FirstOrDefault(u => u.StartsWith("http://", StringComparison.OrdinalIgnoreCase)) ?? "",
         };
         var homeInfo = Text("", 0.7);
-        var saveHome = new Button { Content = "Enregistrer et relancer Iris" };
+        var saveHome = new Button { Content = Tr("Enregistrer et relancer Iris", "Save and restart Iris") };
         saveHome.Click += async (_, _) =>
         {
             var url = Adresse.Clean(homeBox.Text);
-            if (homeBox.Text.Trim().Length > 0 && url is null) { homeInfo.Text = "Adresse illisible : écris par exemple 192.168.1.10:2283."; return; }
+            if (homeBox.Text.Trim().Length > 0 && url is null) { homeInfo.Text = Tr("Adresse illisible : écris par exemple 192.168.1.10:2283.", "Unreadable address: type for example 192.168.1.10:2283."); return; }
             saveHome.IsEnabled = false; // une seule question à la fois
             try
             {
@@ -204,33 +221,33 @@ public sealed partial class SettingsView : UserControl
                 if (url is not null && await Immich.ProblemAsync(url) is { } problem) { homeInfo.Text = problem; return; }
             }
             finally { saveHome.IsEnabled = true; }
-            if (!Immich.SaveHome(url)) { homeInfo.Text = "Il faut garder au moins une adresse."; return; }
+            if (!Immich.SaveHome(url)) { homeInfo.Text = Tr("Il faut garder au moins une adresse.", "You need to keep at least one address."); return; }
             Microsoft.Windows.AppLifecycle.AppInstance.Restart("");
-            homeInfo.Text = "Enregistré : relance Iris pour utiliser la nouvelle adresse."; // si Windows n'a pas pu relancer
+            homeInfo.Text = Tr("Enregistré : relance Iris pour utiliser la nouvelle adresse.", "Saved: restart Iris to use the new address."); // si Windows n'a pas pu relancer
         };
         page.Children.Add(homeBox);
         page.Children.Add(saveHome);
         page.Children.Add(homeInfo);
-        static string Count() => $"Réseaux de confiance : {Reseau.Networks.Length}";
+        static string Count() => Tr($"Réseaux de confiance : {Reseau.Networks.Length}", $"Trusted networks: {Reseau.Networks.Length}");
         var trustedText = Text(Count());
-        var forget = new Button { Content = "Oublier ces réseaux" };
+        var forget = new Button { Content = Tr("Oublier ces réseaux", "Forget these networks") };
         forget.Click += (_, _) => { Reseau.Forget(); trustedText.Text = Count(); };
         page.Children.Add(trustedText);
         page.Children.Add(forget);
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        var web = new HyperlinkButton { Content = "Ouvrir Immich dans le navigateur" };
+        var web = new HyperlinkButton { Content = Tr("Ouvrir Immich dans le navigateur", "Open Immich in the browser") };
         web.Click += async (_, _) =>
         {
             try { await api.ConnectAsync(); await Windows.System.Launcher.LaunchUriAsync(new Uri(api.Url)); }
             catch (Exception ex) { homeInfo.Text = Erreur.Text(ex); }
         };
         buttons.Children.Add(web);
-        var logout = new Button { Content = "Se déconnecter" };
+        var logout = new Button { Content = Tr("Se déconnecter", "Sign out") };
         logout.Click += (_, _) => LogoutRequested?.Invoke();
         buttons.Children.Add(logout);
         page.Children.Add(buttons);
 
-        Section("Clés API");
+        Section(Tr("Clés API", "API keys"));
         var keys = new ClesView();
         page.Children.Add(keys);
         _ = keys.LoadAsync();
@@ -242,9 +259,9 @@ public sealed partial class SettingsView : UserControl
             var stats = await api.StatisticsAsync();
             var features = await api.FeaturesAsync();
             if (mine != turn) return;
-            Section("Bibliothèque");
-            page.Children.Add(Text($"{stats.Images:N0} photos et {stats.Videos:N0} vidéos ({stats.Total:N0} au total)"));
-            Section("Fonctions d'Immich sur ton serveur");
+            Section(Tr("Bibliothèque", "Library"));
+            page.Children.Add(Text(Tr($"{stats.Images.ToString("N0", Culture)} photos et {stats.Videos.ToString("N0", Culture)} vidéos ({stats.Total.ToString("N0", Culture)} au total)", $"{stats.Images.ToString("N0", Culture)} photos and {stats.Videos.ToString("N0", Culture)} videos ({stats.Total.ToString("N0", Culture)} in total)")));
+            Section(Tr("Fonctions d'Immich sur ton serveur", "Immich features on your server"));
             foreach (var (key, on) in features)
                 if (FeatureNames.TryGetValue(key, out var name))
                     page.Children.Add(Text((on ? "✓  " : "—  ") + name, on ? 1 : 0.5));
@@ -252,7 +269,7 @@ public sealed partial class SettingsView : UserControl
         catch (Exception ex)
         {
             if (await MainWindow.Instance.LeaveIfExpiredAsync(ex) || mine != turn) return;
-            page.Children.Add(Text("Serveur injoignable : informations du serveur indisponibles.", 0.6));
+            page.Children.Add(Text(Tr("Serveur injoignable : informations du serveur indisponibles.", "Server unreachable: server information unavailable."), 0.6));
         }
     }
 
@@ -260,7 +277,8 @@ public sealed partial class SettingsView : UserControl
     {
         var dir = new DirectoryInfo(Thumbs.Dir);
         var bytes = dir.Exists ? dir.EnumerateFiles("*", SearchOption.AllDirectories).Sum(f => f.Length) : 0;
-        return $"Vignettes : {bytes / 1048576.0:0} Mo (2 Go au plus). Originaux gardés pour glisser et copier : {Transfer.OriginalsSize() / 1048576.0:0} Mo (5 Go au plus). Les plus anciens partent d'eux-mêmes.";
+        return Tr($"Vignettes : {bytes / 1048576.0:0} Mo (2 Go au plus). Originaux gardés pour glisser et copier : {Transfer.OriginalsSize() / 1048576.0:0} Mo (5 Go au plus). Les plus anciens partent d'eux-mêmes.",
+            $"Thumbnails: {bytes / 1048576.0:0} MB (2 GB at most). Originals kept for drag and copy: {Transfer.OriginalsSize() / 1048576.0:0} MB (5 GB at most). The oldest are removed automatically.");
     }
 
     void Section(string title) => page.Children.Add(new TextBlock

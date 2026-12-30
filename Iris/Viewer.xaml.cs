@@ -15,7 +15,6 @@ namespace Iris;
 /// La visionneuse plein écran : photo en grand, zoom, vidéo, photo suivante, informations.
 public sealed partial class Viewer : UserControl
 {
-    static readonly CultureInfo Fr = new("fr-FR");
     List<string> ids = [];
     int index;
     bool changed;
@@ -182,12 +181,12 @@ public sealed partial class Viewer : UserControl
             catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
             {
                 // Immich n'a pas d'aperçu (certains .hif, ou photo tout juste arrivée) : on essaie d'ouvrir l'original.
-                NoPreview.Text = "Pas d'aperçu dans Immich : ouverture de l'original…";
+                NoPreview.Text = Tr("Pas d'aperçu dans Immich : ouverture de l'original…", "No preview in Immich: opening the original…");
                 NoPreview.Visibility = Visibility.Visible;
                 try { big = await OriginalAsync(asset, ct); }
                 catch (Exception) when (!ct.IsCancellationRequested)
                 {
-                    NoPreview.Text = "Immich n'a pas d'aperçu de cette photo, et Windows ne sait pas l'afficher. « Exporter l'original » et « Ouvrir avec… » marchent quand même.";
+                    NoPreview.Text = Tr("Immich n'a pas d'aperçu de cette photo, et Windows ne sait pas l'afficher. « Exporter l'original » et « Ouvrir avec… » marchent quand même.", "Immich has no preview of this photo, and Windows can't display it. “Export original” and “Open with…” still work.");
                     return;
                 }
                 if (ct.IsCancellationRequested) return;
@@ -206,7 +205,7 @@ public sealed partial class Viewer : UserControl
             if (ct.IsCancellationRequested || await Verrou.ExpiredAsync() || await MainWindow.Instance.LeaveIfExpiredAsync(ex) || ct.IsCancellationRequested) return;
             videoRunning = false;
             var cut = Erreur.IsNetwork(ex);
-            PlaceText.Text = "Image indisponible. " + (cut ? "Le serveur ne répond pas : elle s'affichera toute seule dès son retour." : Erreur.Text(ex));
+            PlaceText.Text = Tr("Image indisponible. ", "Picture unavailable. ") + (cut ? Tr("Le serveur ne répond pas : elle s'affichera toute seule dès son retour.", "The server is not responding: it will appear by itself when it is back.") : Erreur.Text(ex));
             if (cut) _ = RetryAsync(ct);
         }
     }
@@ -247,7 +246,7 @@ public sealed partial class Viewer : UserControl
             if (!ct.IsCancellationRequested) Photo.Source = full;
         }
         catch (OperationCanceledException) { }
-        catch (Exception) { if (!ct.IsCancellationRequested) PlaceText.Text = "Pas de meilleure définition disponible pour cette photo."; }
+        catch (Exception) { if (!ct.IsCancellationRequested) PlaceText.Text = Tr("Pas de meilleure définition disponible pour cette photo.", "No higher resolution is available for this photo."); }
     }
 
     // L'original, ouvert par Windows. Dossier verrouillé : en mémoire seulement, rien sur le disque.
@@ -281,40 +280,40 @@ public sealed partial class Viewer : UserControl
     void ShowInfo(Asset a, CancellationToken ct)
     {
         var date = DateTime.Parse(a.LocalDateTime, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal);
-        var day = date.ToString("dddd d MMMM yyyy", Fr);
-        day = char.ToUpper(day[0], Fr) + day[1..];
-        DateText.Text = day + date.ToString(" 'à' HH:mm", Fr);
+        var day = date.ToString("dddd d MMMM yyyy", Culture);
+        day = char.ToUpper(day[0], Culture) + day[1..];
+        DateText.Text = day + date.ToString(Tr(" 'à' HH:mm", " 'at' HH:mm"), Culture);
         var e = a.ExifInfo;
-        PlaceText.Text = Join(", ", e?.City, Pays.Fr(e?.Country)) ?? "";
+        PlaceText.Text = Join(", ", e?.City, Pays.Name(e?.Country)) ?? "";
         Info.Children.Clear();
 
         var id = a.Id;
         description = new Description(id, e?.Description ?? "");
         Info.Children.Add(description.Box);
 
-        Heading("Détails");
-        Row("\uE787", day, Join(" · ", date.ToString("HH:mm", Fr), e?.TimeZone));
+        Heading(Tr("Détails", "Details"));
+        Row("\uE787", day, Join(" · ", date.ToString("HH:mm", Culture), e?.TimeZone));
         var w = e?.ExifImageWidth ?? a.Width;
         var h = e?.ExifImageHeight ?? a.Height;
         Row("\uE91B", a.OriginalFileName, Join(" · ",
-            w is double ww && h is double hh ? (ww * hh / 1e6).ToString("0.#", Fr) + " MP" : null,
+            w is double ww && h is double hh ? (ww * hh / 1e6).ToString("0.#", Culture) + " MP" : null,
             w is double w2 && h is double h2 ? $"{w2:0} × {h2:0}" : null,
-            e?.FileSizeInByte is long b ? (b / 1048576.0).ToString("0.0", Fr) + " Mo" : null));
+            e?.FileSizeInByte is long b ? (b / 1048576.0).ToString("0.0", Culture) + Tr(" Mo", " MB") : null));
         var camera = Frise.Camera(e?.Make, e?.Model);
         if (camera is not null)
             Row("\uE722", camera, e?.LensModel, Join(" · ",
-                e?.FNumber is double f ? "ƒ/" + f.ToString("0.#", Fr) : null,
-                e?.FocalLength is double mm ? mm.ToString("0.#", Fr) + " mm" : null,
-                e?.Iso is double iso ? "ISO " + iso.ToString("0", Fr) : null,
+                e?.FNumber is double f ? "ƒ/" + f.ToString("0.#", Culture) : null,
+                e?.FocalLength is double mm ? mm.ToString("0.#", Culture) + " mm" : null,
+                e?.Iso is double iso ? "ISO " + iso.ToString("0", Culture) : null,
                 e?.ExposureTime is string t ? t + " s" : null));
-        var place = Join(", ", e?.City, e?.State, Pays.Fr(e?.Country));
+        var place = Join(", ", e?.City, e?.State, Pays.Name(e?.Country));
         if (place is not null || e?.Latitude is not null)
         {
-            Row("\uE707", place ?? "Position GPS");
+            Row("\uE707", place ?? Tr("Position GPS", "GPS position"));
             if (e?.Latitude is double lat && e.Longitude is double lon)
             {
                 // La carte d'Iris, centrée sur l'endroit, avec les photos prises autour.
-                var onMap = new HyperlinkButton { Content = "Voir sur la carte", Margin = new Thickness(28, -8, 0, 0) };
+                var onMap = new HyperlinkButton { Content = Tr("Voir sur la carte", "Show on map"), Margin = new Thickness(28, -8, 0, 0) };
                 onMap.Click += (_, _) => MapView.RequestShow(new MapMarker(id, lat, lon, e.City, e.Country));
                 Info.Children.Add(onMap);
             }
@@ -324,7 +323,7 @@ public sealed partial class Viewer : UserControl
         var people = a.People?.Where(p => p.Name.Length > 0).ToList() ?? [];
         if (people.Count > 0)
         {
-            Heading("Personnes");
+            Heading(Tr("Personnes", "People"));
             var grid = new VariableSizedWrapGrid { Orientation = Orientation.Horizontal, ItemWidth = 70, ItemHeight = 84 };
             foreach (var p in people)
             {
@@ -358,7 +357,7 @@ public sealed partial class Viewer : UserControl
         {
             var albums = await Immich.Current!.AlbumsOfAsync(id);
             if (ct.IsCancellationRequested || albums.Length == 0) return;
-            Heading("Dans les albums");
+            Heading(Tr("Dans les albums", "In albums"));
             foreach (var al in albums)
             {
                 var cover = new Image { Stretch = Microsoft.UI.Xaml.Media.Stretch.UniformToFill };
@@ -366,7 +365,7 @@ public sealed partial class Viewer : UserControl
                 row.Children.Add(new Border { Width = 40, Height = 40, CornerRadius = new CornerRadius(6), Child = cover });
                 var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
                 text.Children.Add(new TextBlock { Text = al.AlbumName });
-                text.Children.Add(new TextBlock { Text = al.AssetCount == 1 ? "1 élément" : $"{al.AssetCount} éléments", FontSize = 12, Opacity = 0.6 });
+                text.Children.Add(new TextBlock { Text = al.AssetCount == 1 ? Tr("1 élément", "1 item") : Tr($"{al.AssetCount} éléments", $"{al.AssetCount} items"), FontSize = 12, Opacity = 0.6 });
                 row.Children.Add(text);
                 Info.Children.Add(row);
                 if (al.AlbumThumbnailAssetId is string c) _ = LoadImage(cover, c, false, ct);
@@ -421,8 +420,8 @@ public sealed partial class Viewer : UserControl
         if (current?.IsTrashed == true) return; // déjà à la corbeille
         var id = ids[index]; // retenue avant la question : le diaporama ou les flèches peuvent changer de photo pendant ce temps
         StopSlideshow();
-        if (!await Dialogs.ConfirmAsync("Mettre cet élément à la corbeille ?",
-                "Il reste récupérable 30 jours dans la corbeille d'Immich.", "Mettre à la corbeille")) return;
+        if (!await Dialogs.ConfirmAsync(Tr("Mettre cet élément à la corbeille ?", "Move this item to the trash?"),
+                Tr("Il reste récupérable 30 jours dans la corbeille d'Immich.", "You can restore it from the Immich trash for 30 days."), Tr("Mettre à la corbeille", "Move to trash"))) return;
         try
         {
             await Immich.Current!.TrashAsync([id]);
@@ -625,7 +624,7 @@ public sealed partial class Viewer : UserControl
     {
         var id = ids[index]; // retenue avant la question, comme pour la corbeille
         StopSlideshow();
-        if (await Partage.PhotosAsync([id]) is string link) PlaceText.Text = "Lien de partage copié : " + link;
+        if (await Partage.PhotosAsync([id]) is string link) PlaceText.Text = Tr("Lien de partage copié : ", "Shared link copied: ") + link;
     }
     void OnFavoriteMenu(object sender, RoutedEventArgs e) { FavoriteButton.IsChecked = FavoriteButton.IsChecked != true; OnFavorite(this, e); }
     void OnInfoMenu(object sender, RoutedEventArgs e) { InfoButton.IsChecked = InfoButton.IsChecked != true; OnInfoToggled(this, e); }

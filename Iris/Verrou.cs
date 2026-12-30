@@ -59,7 +59,7 @@ static class Verrou
         {
             if (await Dialogs.PinAsync(hint) is not string pin) return false;
             if (await api.TryUnlockAsync(pin)) return Open(15);
-            hint = "Code incorrect. Réessaie.";
+            hint = Tr("Code incorrect. Réessaie.", "Wrong PIN. Try again.");
         }
         return false;
     }

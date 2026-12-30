@@ -69,7 +69,7 @@ public sealed partial class CardsView : Grid
         counted = count;
         actions = what;
         foreach (var (text, _, act, _) in what) Add(text, () => act(Chosen));
-        Add("Tout décocher", UncheckAll);
+        Add(Tr("Tout décocher", "Clear selection"), UncheckAll);
         bar.Visibility = Visibility.Visible;
         Key(Windows.System.VirtualKey.A, Windows.System.VirtualKeyModifiers.Control, () => { chosen.UnionWith(Cards.Select(c => c.Id)); UpdateChecks(); return true; });
         Key(Windows.System.VirtualKey.Escape, Windows.System.VirtualKeyModifiers.None, () => { if (chosen.Count == 0) return false; UncheckAll(); return true; });
@@ -137,13 +137,13 @@ public sealed partial class CardsView : Grid
     {
         foreach (var (text, glyph, act, keys) in actions) Menus.Add(menu.Items, text, glyph, () => act(Chosen), keys);
         menu.Items.Add(new MenuFlyoutSeparator());
-        Menus.Add(menu.Items, "Tout décocher", "\uE711", UncheckAll, "Échap");
+        Menus.Add(menu.Items, Tr("Tout décocher", "Clear selection"), "\uE711", UncheckAll, Tr("Échap", "Esc"));
     }
 
     /// Suppr quand des cartes sont cochées.
     public bool DeleteChosen()
     {
-        if (chosen.Count == 0 || actions.FirstOrDefault(a => a.Keys == "Suppr").Do is not { } act) return false;
+        if (chosen.Count == 0 || actions.FirstOrDefault(a => a.Keys == Tr("Suppr", "Delete")).Do is not { } act) return false;
         act(Chosen);
         return true;
     }
@@ -179,7 +179,7 @@ public sealed partial class CardsView : Grid
         repeater.Layout = layout;
         repeater.Margin = new Thickness(28, 0, 28, 28);
         repeater.ItemTemplate = new CardFactory(card => Opened?.Invoke(card), this);
-        var retry = new Button { Content = "Réessayer" };
+        var retry = new Button { Content = Tr("Réessayer", "Try again") };
         retry.Click += (_, _) => _ = ReloadAsync();
         message.ActionButton = retry;
         OnF5(this, () => _ = ReloadAsync());
@@ -268,7 +268,7 @@ public sealed partial class CardsView : Grid
             message.Severity = InfoBarSeverity.Error;
             message.VerticalAlignment = VerticalAlignment.Top;
             message.ActionButton.Visibility = Visibility.Visible;
-            message.Message = ex is IrisException ? ex.Message : "Impossible de charger la liste. " + Erreur.Text(ex);
+            message.Message = ex is IrisException ? ex.Message : Tr("Impossible de charger la liste. ", "Couldn't load the list. ") + Erreur.Text(ex);
             message.IsOpen = true;
         }
         finally { if (g == generation) ring.IsActive = false; }
@@ -399,7 +399,7 @@ sealed partial class CardButton : Button
         check.Visibility = hover || owner.CheckedCount > 0 || FocusState == FocusState.Keyboard ? Visibility.Visible : Visibility.Collapsed;
         frame.Visibility = tick.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
         check.Background = on ? (Brush)Application.Current.Resources["AccentFillColorDefaultBrush"] : Shade;
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(this, on ? card.Title + ", coché" : card.Title);
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(this, on ? card.Title + Tr(", coché", ", selected") : card.Title);
     }
 
     public async void Show(Card c)

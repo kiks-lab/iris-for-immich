@@ -9,7 +9,7 @@ namespace Iris;
 
 public sealed partial class LibraryPage : Page
 {
-    static readonly FriseSource Timeline = new("Photothèque", "visibility=timeline", "timeline", Cache: true);
+    static readonly FriseSource Timeline = new(Tr("Photothèque", "Library"), "visibility=timeline", "timeline", Cache: true);
     static readonly FriseSource Archive = new("Archive", "visibility=archive", "archive");
 
     public LibraryPage()
@@ -34,21 +34,21 @@ public sealed partial class LibraryPage : Page
         Albums.RenameKey = card => { if (AlbumOf(card) is { } a) _ = GestionAlbum.RenameAsync(a, _ => { }, Albums.Say); };
         Albums.DeleteKey = card => { if (AlbumOf(card) is { } a) _ = GestionAlbum.RemoveAsync(a, () => { }, Albums.Say); };
         Albums.Setup = (button, card) => GestionAlbum.AcceptPhotos(button, () => card() is { } c ? AlbumOf(c) : null, Tell);
-        Albums.EnableChecking(n => n == 1 ? "1 album coché" : $"{n} albums cochés",
-            ("Fusionner…", "\uE8B7", async cards => { if (Chosen(cards) is { Count: > 0 } list && await GestionAlbum.MergeAsync(list, Albums.Say)) Albums.UncheckAll(); }, null),
-            ("Exporter…", "\uE896", async cards => await GestionAlbum.ExportAsync(Chosen(cards)), null),
-            ("Supprimer…", "\uE74D", async cards =>
+        Albums.EnableChecking(n => n == 1 ? Tr("1 album coché", "1 album selected") : Tr($"{n} albums cochés", $"{n} albums selected"),
+            (Tr("Fusionner…", "Merge…"), "\uE8B7", async cards => { if (Chosen(cards) is { Count: > 0 } list && await GestionAlbum.MergeAsync(list, Albums.Say)) Albums.UncheckAll(); }, null),
+            (Tr("Exporter…", "Export…"), "\uE896", async cards => await GestionAlbum.ExportAsync(Chosen(cards)), null),
+            (Tr("Supprimer…", "Delete…"), "\uE74D", async cards =>
             {
                 var list = Chosen(cards);
                 if (list.Count == 1) await GestionAlbum.RemoveAsync(list[0], () => { }, Albums.Say);
                 else if (list.Count > 1 && await GestionAlbum.RemoveManyAsync(list, Albums.Say)) Albums.UncheckAll();
-            }, "Suppr"));
-        AutomationProperties.SetName(albumSearch, "Chercher un album");
+            }, Tr("Suppr", "Delete")));
+        AutomationProperties.SetName(albumSearch, Tr("Chercher un album", "Search albums"));
         albumSearch.TextChanged += (_, _) => { if (albumsRead) Albums.Display(AlbumCards()); };
         Albums.AddTool(albumSearch);
-        var sorts = new[] { ("recent", "Plus récents"), ("nom", "Nom (A à Z)"), ("photos", "Plus de photos") };
+        var sorts = new[] { ("recent", Tr("Plus récents", "Newest")), ("nom", Tr("Nom (A à Z)", "Name (A to Z)")), ("photos", Tr("Plus de photos", "Most photos")) };
         var sort = new ComboBox { ItemsSource = sorts.Select(s => s.Item2).ToList(), SelectedIndex = Math.Max(0, Array.FindIndex(sorts, s => s.Item1 == Prefs.Current.AlbumSort)) };
-        AutomationProperties.SetName(sort, "Trier les albums");
+        AutomationProperties.SetName(sort, Tr("Trier les albums", "Sort albums"));
         sort.SelectionChanged += (_, _) =>
         {
             if (sort.SelectedIndex < 0) return;
@@ -62,21 +62,23 @@ public sealed partial class LibraryPage : Page
         People.Opened += card => ShowFrise(new FriseSource(card.Title, $"personId={card.Id}&visibility=timeline", "person", card.Id), back: () => Show("people"));
         People.FillMenu = (card, menu) =>
         {
-            Menus.Add(menu.Items, "Ouvrir", "\uE8A7", () => People.Open(card), "Entrée");
-            Menus.Add(menu.Items, card.Title == NoName ? "Nommer…" : "Renommer…", "\uE8AC", () => RenamePerson(card), "F2");
-            Menus.Add(menu.Items, "Fusionner avec…", "\uE716", async () =>
+            Menus.Add(menu.Items, Tr("Ouvrir", "Open"), "\uE8A7", () => People.Open(card), Tr("Entrée", "Enter"));
+            Menus.Add(menu.Items, card.Title == NoName ? Tr("Nommer…", "Name…") : Tr("Renommer…", "Rename…"), "\uE8AC", () => RenamePerson(card), "F2");
+            Menus.Add(menu.Items, Tr("Fusionner avec…", "Merge with…"), "\uE716", async () =>
             {
                 if (await GestionPersonne.MergeAsync(card.Id, card.Title) is not { } other) return;
                 Show("people");
-                People.Say($"Les photos de « {card.Title} » sont passées à « {other.Name} ».");
+                People.Say(Tr($"Les photos de « {card.Title} » sont passées à « {other.Name} ».", $"The photos of “{card.Title}” have moved to “{other.Name}”."));
             });
             menu.Items.Add(new MenuFlyoutSeparator());
-            Menus.Add(menu.Items, hiddenPeople ? "Réafficher" : "Masquer", hiddenPeople ? "\uE890" : "\uED1A", async () =>
+            Menus.Add(menu.Items, hiddenPeople ? Tr("Réafficher", "Unhide") : Tr("Masquer", "Hide"), hiddenPeople ? "\uE890" : "\uED1A", async () =>
             {
                 var hide = !hiddenPeople;
                 if (!await GestionPersonne.HideAsync(card.Id, hide)) return;
                 Show("people");
-                People.Say(hide ? $"« {card.Title} » n'apparaît plus dans Personnes, ici et dans Immich. Ses photos restent. Pour revenir en arrière : « {SeeHidden} »." : $"« {card.Title} » est de nouveau dans Personnes.");
+                People.Say(hide
+                    ? Tr($"« {card.Title} » n'apparaît plus dans Personnes, ici et dans Immich. Ses photos restent. Pour revenir en arrière : « {SeeHidden} ».", $"“{card.Title}” no longer appears in People, here and in Immich. Their photos stay. To undo this: “{SeeHidden}”.")
+                    : Tr($"« {card.Title} » est de nouveau dans Personnes.", $"“{card.Title}” is back in People."));
             });
         };
         People.RenameKey = RenamePerson;
@@ -84,38 +86,41 @@ public sealed partial class LibraryPage : Page
         hiddenButton = People.AddHeaderButton(SeeHidden, () =>
         {
             hiddenPeople = !hiddenPeople;
-            hiddenButton!.Content = hiddenPeople ? "Revenir aux personnes" : SeeHidden;
+            hiddenButton!.Content = hiddenPeople ? Tr("Revenir aux personnes", "Back to people") : SeeHidden;
             Show("people");
         });
         Places.FillMenu = (card, menu) =>
         {
-            Menus.Add(menu.Items, "Ouvrir", "\uE8A7", () => Places.Open(card), "Entrée");
-            Menus.Add(menu.Items, "Voir sur la carte", "\uE707", () => ShowPlaceOnMap(card));
+            Menus.Add(menu.Items, Tr("Ouvrir", "Open"), "\uE8A7", () => Places.Open(card), Tr("Entrée", "Enter"));
+            Menus.Add(menu.Items, Tr("Voir sur la carte", "Show on map"), "\uE707", () => ShowPlaceOnMap(card));
         };
         Places.Opened += card => SearchBar.Request(new SearchQuery("", City: card.Title));
         Tags.Opened += card => { ShowOnly(Frise); _ = Frise.TagAsync(new Tag(card.Id, card.Title, card.Title), back: () => Show("tags")); };
-        Tags.SetNote("Les étiquettes viennent des mots-clés écrits dans tes fichiers (souvent des images téléchargées) ou ajoutés à la main. " +
-            "Pour en ajouter : clic droit sur des photos → « Ajouter une étiquette… ». Clic droit sur une étiquette pour la supprimer (les photos restent).");
+        Tags.SetNote(Tr("Les étiquettes viennent des mots-clés écrits dans tes fichiers (souvent des images téléchargées) ou ajoutés à la main. " +
+            "Pour en ajouter : clic droit sur des photos → « Ajouter une étiquette… ». Clic droit sur une étiquette pour la supprimer (les photos restent).",
+            "Tags come from keywords written in your files (often downloaded images) or added by hand. " +
+            "To add one: right-click photos → “Add a tag…”. Right-click a tag to delete it (the photos stay)."));
         Tags.FillMenu = (card, menu) =>
         {
-            Menus.Add(menu.Items, "Ouvrir", "\uE8A7", () => Tags.Open(card), "Entrée");
+            Menus.Add(menu.Items, Tr("Ouvrir", "Open"), "\uE8A7", () => Tags.Open(card), Tr("Entrée", "Enter"));
             menu.Items.Add(new MenuFlyoutSeparator());
-            Menus.Add(menu.Items, "Supprimer l'étiquette…", "\uE74D", () => DeleteTag(card), "Suppr");
+            Menus.Add(menu.Items, Tr("Supprimer l'étiquette…", "Delete tag…"), "\uE74D", () => DeleteTag(card), Tr("Suppr", "Delete"));
         };
         Tags.DeleteKey = DeleteTag;
         Map.SpotOpened += (title, ids) => { ShowOnly(Frise); _ = Frise.SpotAsync(title, ids, back: () => Show("map")); };
         Map.CityOpened += city => SearchBar.Request(new SearchQuery("", City: city));
-        Albums.AddHeaderButton("Nouvel album…", NewAlbum, "\uE710");
+        Albums.AddHeaderButton(Tr("Nouvel album…", "New album…"), NewAlbum, "\uE710");
         var albumsMenu = new MenuFlyout();
-        Menus.Add(albumsMenu.Items, "Nouvel album…", "\uE710", NewAlbum);
+        Menus.Add(albumsMenu.Items, Tr("Nouvel album…", "New album…"), "\uE710", NewAlbum);
         AlbumsItem.ContextFlyout = albumsMenu;
     }
 
     public void Retry() => Frise.Retry(); // réseau reconnu
 
-    const string NoName = "Sans nom", SeeHidden = "Voir les personnes masquées";
+    static string NoName => Tr("Sans nom", "Unnamed");
+    static string SeeHidden => Tr("Voir les personnes masquées", "Show hidden people");
     static Album[] albums = []; // ceux de la page Albums : le menu du clic droit y lit la description et les droits
-    readonly TextBox albumSearch = new() { PlaceholderText = "Chercher un album", Width = 220 };
+    readonly TextBox albumSearch = new() { PlaceholderText = Tr("Chercher un album", "Search albums"), Width = 220 };
     bool albumsRead;           // la liste a été lue : chercher et trier peuvent la réafficher
     int asked, applied;        // lectures de la liste : une réponse plus ancienne que la dernière reçue est ignorée
     readonly Dictionary<string, NavigationViewItem> pins = []; // albums épinglés, sous « Albums »
@@ -126,7 +131,7 @@ public sealed partial class LibraryPage : Page
 
     async void NewAlbum()
     {
-        if (await Dialogs.AskAsync("Nouvel album", "Nom de l'album") is not { } name) return;
+        if (await Dialogs.AskAsync(Tr("Nouvel album", "New album"), Tr("Nom de l'album", "Album name")) is not { } name) return;
         try
         {
             await Immich.Current!.CreateAlbumAsync(name, []);
@@ -134,7 +139,7 @@ public sealed partial class LibraryPage : Page
             SearchBar.Reset();
             albumSearch.Text = ""; // sinon le nouvel album pourrait être caché par la recherche
             Show("albums");
-            Albums.Say($"Album « {name} » créé. Pour le remplir : coche des photos, puis clic droit → « Ajouter à un album ».");
+            Albums.Say(Tr($"Album « {name} » créé. Pour le remplir : coche des photos, puis clic droit → « Ajouter à un album ».", $"Album “{name}” created. To fill it: select photos, then right-click → “Add to album”."));
         }
         catch (Exception ex) { await Dialogs.ErrorAsync(ex); }
     }
@@ -143,13 +148,13 @@ public sealed partial class LibraryPage : Page
     {
         if (await GestionPersonne.RenameAsync(card.Id, card.Title) is not { } name) return;
         Show("people");
-        People.Say(card.Title == NoName ? $"C'est noté : « {name} »." : $"« {card.Title} » s'appelle maintenant « {name} ».");
+        People.Say(card.Title == NoName ? Tr($"C'est noté : « {name} ».", $"Got it: “{name}”.") : Tr($"« {card.Title} » s'appelle maintenant « {name} ».", $"“{card.Title}” is now called “{name}”."));
     }
 
     async void DeleteTag(Card card)
     {
-        if (!await Dialogs.ConfirmAsync($"Supprimer l'étiquette « {card.Title} » ?", "Elle est retirée de toutes les photos. Les photos, elles, restent.", "Supprimer")) return;
-        try { await Immich.Current!.DeleteTagAsync(card.Id); Tags.LoadedAt = default; Show("tags"); Tags.Say($"Étiquette « {card.Title} » supprimée."); }
+        if (!await Dialogs.ConfirmAsync(Tr($"Supprimer l'étiquette « {card.Title} » ?", $"Delete the tag “{card.Title}”?"), Tr("Elle est retirée de toutes les photos. Les photos, elles, restent.", "It is removed from all photos. The photos themselves stay."), Tr("Supprimer", "Delete"))) return;
+        try { await Immich.Current!.DeleteTagAsync(card.Id); Tags.LoadedAt = default; Show("tags"); Tags.Say(Tr($"Étiquette « {card.Title} » supprimée.", $"Tag “{card.Title}” deleted.")); }
         catch (Exception ex) { await Dialogs.ErrorAsync(ex); }
     }
 
@@ -158,7 +163,7 @@ public sealed partial class LibraryPage : Page
     {
         try
         {
-            if ((await Immich.Current!.AssetAsync(card.Id)).ExifInfo is not { Latitude: { } lat, Longitude: { } lon }) throw new IrisException("Immich ne connaît pas la position de cette ville.");
+            if ((await Immich.Current!.AssetAsync(card.Id)).ExifInfo is not { Latitude: { } lat, Longitude: { } lon }) throw new IrisException(Tr("Immich ne connaît pas la position de cette ville.", "Immich doesn't know where this city is."));
             Nav.SelectedItem = MapItem;
             ShowOnly(Map);
             await Map.LoadAsync();
@@ -318,7 +323,7 @@ public sealed partial class LibraryPage : Page
         if (Frise.Source.Kind != "locked") return;
         Frise.Visibility = Visibility.Collapsed;
         MainWindow.Instance.Viewer.CloseIfOpen();
-        _ = OpenLockedAsync("Le dossier s'est refermé tout seul au bout d'un moment : retape ton code.");
+        _ = OpenLockedAsync(Tr("Le dossier s'est refermé tout seul au bout d'un moment : retape ton code.", "The folder locked itself after a while: enter your PIN again."));
     }
 
     async Task OpenLockedAsync(string? hint = null)
@@ -328,7 +333,7 @@ public sealed partial class LibraryPage : Page
             if (await Verrou.UnlockAsync(hint))
             {
                 ShowOnly(Frise, keepUnlocked: true);
-                _ = Frise.LoadAsync(new("Dossier verrouillé", "visibility=locked", "locked"));
+                _ = Frise.LoadAsync(new(Tr("Dossier verrouillé", "Locked folder"), "visibility=locked", "locked"));
                 return;
             }
         }
@@ -382,7 +387,7 @@ public sealed partial class LibraryPage : Page
             {
                 var folder = Path.Combine(Immich.DataDir, "collages");
                 Directory.CreateDirectory(folder);
-                var file = Path.Combine(folder, $"Collage {DateTime.Now:yyyy-MM-dd HH.mm.ss}.png");
+                var file = Path.Combine(folder, $"{Tr("Collage", "Pasted")} {DateTime.Now:yyyy-MM-dd HH.mm.ss}.png");
                 using (var input = await (await data.GetBitmapAsync()).OpenReadAsync())
                 using (var output = File.Create(file))
                 {
@@ -412,7 +417,7 @@ public sealed partial class LibraryPage : Page
     {
         if (!e.DataView.Contains(StandardDataFormats.StorageItems) || e.DataView.Properties.ContainsKey("iris")) return;
         e.AcceptedOperation = DataPackageOperation.Copy;
-        e.DragUIOverride.Caption = "Envoyer vers Immich";
+        e.DragUIOverride.Caption = Tr("Envoyer vers Immich", "Upload to Immich");
     }
 
     async void OnDrop(object sender, DragEventArgs e)
@@ -442,19 +447,19 @@ public sealed partial class LibraryPage : Page
         try { photo = await Immich.Current!.AssetAsync(id); }
         catch (Exception ex)
         {
-            if (!Erreur.IsNetwork(ex)) Frise.Say(InfoBarSeverity.Informational, "Cette photo n'est pas dans la photothèque."); // hors ligne : c'est déjà dit
+            if (!Erreur.IsNetwork(ex)) Frise.Say(InfoBarSeverity.Informational, Tr("Cette photo n'est pas dans la photothèque.", "This photo isn't in the library.")); // hors ligne : c'est déjà dit
             return;
         }
         if (Frise.Visibility != Visibility.Visible || Frise.Source != Timeline) return; // parti ailleurs entre-temps
         if (photo.IsTrashed || photo.Visibility != "archive")
         {
-            Frise.Say(InfoBarSeverity.Informational, photo.IsTrashed ? "Cette photo est à la corbeille : elle n'est plus dans la photothèque." : "Cette photo n'est pas dans la photothèque.");
+            Frise.Say(InfoBarSeverity.Informational, photo.IsTrashed ? Tr("Cette photo est à la corbeille : elle n'est plus dans la photothèque.", "This photo is in the trash: it is no longer in the library.") : Tr("Cette photo n'est pas dans la photothèque.", "This photo isn't in the library."));
             return;
         }
         Nav.SelectedItem = ArchiveItem;
         await Frise.LoadAsync(Archive);
         if (Frise.Source != Archive) return;
-        Frise.Say(InfoBarSeverity.Informational, "Cette photo est archivée : elle n'est pas dans la photothèque. La voici dans l'Archive.");
+        Frise.Say(InfoBarSeverity.Informational, Tr("Cette photo est archivée : elle n'est pas dans la photothèque. La voici dans l'Archive.", "This photo is archived: it isn't in the library. Here it is in the Archive."));
         await Frise.RevealAsync(id);
     }
 
@@ -496,15 +501,15 @@ public sealed partial class LibraryPage : Page
         switch (tag)
         {
             case "timeline": ShowFrise(Timeline); break;
-            case "favorites": ShowFrise(new("Favoris", "isFavorite=true&visibility=timeline", "favorites")); break;
+            case "favorites": ShowFrise(new(Tr("Favoris", "Favourites"), "isFavorite=true&visibility=timeline", "favorites")); break;
             case "archive": ShowFrise(Archive); break;
             case "trash": ShowOnly(Frise); _ = Frise.TrashListAsync(); break;
             case "duplicates": ShowOnly(Frise); _ = Frise.DuplicatesAsync(); break;
             case "recent": ShowOnly(Frise); _ = Frise.RecentAsync(); break;
             // Importations : tout ce qui est arrivé dans Immich (téléphone, Iris, site), du plus récent au plus ancien.
-            case "imports": ShowFrise(new("Importations", "visibility=timeline&orderBy=createdAt", "imports")); break;
-            case "videos": ShowOnly(Frise); _ = Frise.MediaAsync("Vidéos", "videos", new() { ["type"] = new { eq = "VIDEO" } }); break;
-            case "motion": ShowOnly(Frise); _ = Frise.MediaAsync("Photos animées", "motion", new() { ["isMotion"] = new { eq = true } }); break;
+            case "imports": ShowFrise(new(Tr("Importations", "Recently added"), "visibility=timeline&orderBy=createdAt", "imports")); break;
+            case "videos": ShowOnly(Frise); _ = Frise.MediaAsync(Tr("Vidéos", "Videos"), "videos", new() { ["type"] = new { eq = "VIDEO" } }); break;
+            case "motion": ShowOnly(Frise); _ = Frise.MediaAsync(Tr("Photos animées", "Motion photos"), "motion", new() { ["isMotion"] = new { eq = true } }); break;
             case "shares": ShowOnly(Shares); _ = Shares.LoadAsync(); break;
             case "locked": _ = OpenLockedAsync(); break;
             case "random": ShowOnly(Frise); _ = Frise.RandomAsync(); break;
@@ -513,7 +518,7 @@ public sealed partial class LibraryPage : Page
             case "tags":
                 ShowOnly(Tags);
                 // Deux demandes par étiquette : relue au plus une fois par minute, sauf si Iris vient d'en changer une (ou F5).
-                if (DateTime.UtcNow - Tags.LoadedAt > TimeSpan.FromMinutes(1)) _ = Tags.LoadAsync("Étiquettes", LoadTags, round: false);
+                if (DateTime.UtcNow - Tags.LoadedAt > TimeSpan.FromMinutes(1)) _ = Tags.LoadAsync(Tr("Étiquettes", "Tags"), LoadTags, round: false);
                 break;
             case "albums":
                 ShowOnly(Albums);
@@ -521,11 +526,11 @@ public sealed partial class LibraryPage : Page
                 break;
             case "people":
                 ShowOnly(People);
-                _ = People.LoadAsync(hiddenPeople ? "Personnes masquées" : "Personnes", LoadPeople, round: true);
+                _ = People.LoadAsync(hiddenPeople ? Tr("Personnes masquées", "Hidden people") : Tr("Personnes", "People"), LoadPeople, round: true);
                 break;
             case "places":
                 ShowOnly(Places);
-                _ = Places.LoadAsync("Lieux", LoadPlaces, round: false);
+                _ = Places.LoadAsync(Tr("Lieux", "Places"), LoadPlaces, round: false);
                 break;
             case "uploads": ShowOnly(Uploads); break;
             case "logout": AskLogout(); break;
@@ -556,10 +561,10 @@ public sealed partial class LibraryPage : Page
     // Les albums lus, filtrés par la recherche (sans tenir compte des accents ni des majuscules) et dans l'ordre choisi.
     IReadOnlyList<Card> AlbumCards()
     {
-        var fr = new CultureInfo("fr-FR");
+        var culture = Culture;
         var text = albumSearch.Text.Trim();
-        var found = albums.Where(a => fr.CompareInfo.IndexOf(a.AlbumName, text, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0);
-        var names = StringComparer.Create(fr, CompareOptions.IgnoreCase | CompareOptions.NumericOrdering); // « 2 » avant « 10 »
+        var found = albums.Where(a => culture.CompareInfo.IndexOf(a.AlbumName, text, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0);
+        var names = StringComparer.Create(culture, CompareOptions.IgnoreCase | CompareOptions.NumericOrdering); // « 2 » avant « 10 »
         var sorted = Prefs.Current.AlbumSort switch
         {
             "nom" => found.OrderBy(a => a.AlbumName, names),
@@ -567,18 +572,18 @@ public sealed partial class LibraryPage : Page
             _ => found.OrderByDescending(a => a.StartDate),
         };
         var cards = sorted.Select(a => new Card(a.Id, a.AlbumName,
-            $"{a.AssetCount} élément{(a.AssetCount > 1 ? "s" : "")}" + (a.StartDate is { Length: >= 4 } d ? " · " + d[..4] : ""),
+            $"{a.AssetCount} {Tr(a.AssetCount, "élément", "éléments", "item", "items")}" + (a.StartDate is { Length: >= 4 } d ? " · " + d[..4] : ""),
             a.AlbumThumbnailAssetId, Face: false)).ToList();
-        Albums.SetEmpty(cards.Count == 0 && text.Length > 0 ? $"Aucun album ne contient « {text} »." : null);
+        Albums.SetEmpty(cards.Count == 0 && text.Length > 0 ? Tr($"Aucun album ne contient « {text} ».", $"No album contains “{text}”.") : null);
         return cards;
     }
 
     // Une carte par ville connue d'Immich, avec une de ses photos ; ouvrir = chercher les photos de cette ville.
     static async Task<IReadOnlyList<Card>> LoadPlaces()
     {
-        var fr = StringComparer.Create(new CultureInfo("fr-FR"), true);
+        var names = StringComparer.Create(Culture, true);
         var api = Immich.Current!;
-        var cities = (await api.CitiesAsync()).Where(a => a.ExifInfo?.City is { Length: > 0 }).OrderBy(a => a.ExifInfo!.City, fr).ToArray();
+        var cities = (await api.CitiesAsync()).Where(a => a.ExifInfo?.City is { Length: > 0 }).OrderBy(a => a.ExifInfo!.City, names).ToArray();
         var cards = new Card[cities.Length];
         await Parallel.ForEachAsync(Enumerable.Range(0, cities.Length), new ParallelOptions { MaxDegreeOfParallelism = 8 }, async (i, _) =>
         {
@@ -590,7 +595,7 @@ public sealed partial class LibraryPage : Page
                 try { cover = Cover(await api.FilterAsync(new(Immich.Library()) { ["city"] = new { eq = city } }, max: 50)); }
                 catch (Exception) { cover = null; }
             }
-            cards[i] = new Card(a.Id, city, Pays.Fr(a.ExifInfo.Country) ?? "", cover, Face: false);
+            cards[i] = new Card(a.Id, city, Pays.Name(a.ExifInfo.Country) ?? "", cover, Face: false);
         });
         return cards;
     }
@@ -602,7 +607,7 @@ public sealed partial class LibraryPage : Page
     {
         var api = Immich.Current!;
         var tags = await api.TagsAsync();
-        if (tags.Length == 0) throw new IrisException("Aucune étiquette : clic droit sur des photos → « Ajouter une étiquette… ».");
+        if (tags.Length == 0) throw new IrisException(Tr("Aucune étiquette : clic droit sur des photos → « Ajouter une étiquette… ».", "No tags yet: right-click photos → “Add a tag…”."));
         var found = new (Tag Tag, int Count, string? Cover)[tags.Length];
         await Parallel.ForEachAsync(Enumerable.Range(0, tags.Length), new ParallelOptions { MaxDegreeOfParallelism = 8 }, async (i, _) =>
         {
@@ -615,9 +620,9 @@ public sealed partial class LibraryPage : Page
             }
             catch (Exception) { found[i] = (tags[i], -1, null); } // nombre inconnu : l'étiquette reste visible
         });
-        var fr = StringComparer.Create(new CultureInfo("fr-FR"), true);
+        var names = StringComparer.Create(Culture, true);
         return found.Where(f => f.Count != 0)
-            .OrderByDescending(f => f.Count).ThenBy(f => f.Tag.Value, fr)
+            .OrderByDescending(f => f.Count).ThenBy(f => f.Tag.Value, names)
             .Select(f => new Card(f.Tag.Id, f.Tag.Value, f.Count switch { -1 => "", 1 => "1 photo", var n => $"{n} photos" }, f.Cover, Face: false))
             .ToList();
     }
@@ -626,17 +631,18 @@ public sealed partial class LibraryPage : Page
     {
         var people = await Immich.Current!.PeopleAsync(hiddenPeople);
         // Les personnes nommées d'abord (par ordre alphabétique), puis les visages sans nom.
-        return people.OrderBy(p => p.Name.Length == 0).ThenBy(p => p.Name, StringComparer.Create(new CultureInfo("fr-FR"), true))
+        return people.OrderBy(p => p.Name.Length == 0).ThenBy(p => p.Name, StringComparer.Create(Culture, true))
             .Select(p => new Card(p.Id, p.Name.Length > 0 ? p.Name : NoName, "", p.Id, Face: true)).ToList();
     }
 
     async void AskLogout()
     {
-        const string after = "Il faudra retaper l'adresse, l'e-mail et le mot de passe pour revenir. Tes photos restent sur le serveur.";
+        var after = Tr("Il faudra retaper l'adresse, l'e-mail et le mot de passe pour revenir. Tes photos restent sur le serveur.", "You will need to type the address, email and password again to come back. Your photos stay on the server.");
         var ok = Uploader.Remaining is > 0 and var n
-            ? await Dialogs.ConfirmAsync("Se déconnecter pendant l'envoi ?", (n == 1 ? "1 photo n'est pas encore partie" : $"{n} photos ne sont pas encore parties") +
-                " : l'envoi s'arrête, il faudra les remettre dans Envois. " + after, "Se déconnecter")
-            : await Dialogs.ConfirmAsync("Se déconnecter ?", after, "Se déconnecter");
+            ? await Dialogs.ConfirmAsync(Tr("Se déconnecter pendant l'envoi ?", "Sign out while uploading?"), (n == 1
+                    ? Tr("1 photo n'est pas encore partie : l'envoi s'arrête, il faudra les remettre dans Envois. ", "1 photo has not been sent yet: the upload stops and you will have to add it to Uploads again. ")
+                    : Tr($"{n} photos ne sont pas encore parties : l'envoi s'arrête, il faudra les remettre dans Envois. ", $"{n} photos have not been sent yet: the upload stops and you will have to add them to Uploads again. ")) + after, Tr("Se déconnecter", "Sign out"))
+            : await Dialogs.ConfirmAsync(Tr("Se déconnecter ?", "Sign out?"), after, Tr("Se déconnecter", "Sign out"));
         if (!ok) return;
         Uploader.Stop();
         IsEnabled = false; // le temps de tout effacer

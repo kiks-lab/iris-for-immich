@@ -20,7 +20,7 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <Button x:Name="BackButton" Style="{StaticResource SubtleButtonStyle}" Visibility="Collapsed"
-                    Click="OnBack" AutomationProperties.Name="Retour" ToolTipService.ToolTip="Retour">
+                    Click="OnBack" AutomationProperties.Name="{local:Tr Fr='Retour', En='Back'}" ToolTipService.ToolTip="{local:Tr Fr='Retour', En='Back'}">
                 <SymbolIcon Symbol="Back" />
             </Button>
             <!-- Un titre trop long se coupe ; le nombre et les boutons, à sa droite, restent entiers. -->
@@ -35,28 +35,28 @@
                 <TextBlock x:Name="CountText" VerticalAlignment="Bottom" Margin="0,0,0,4"
                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                 <Button x:Name="RefreshButton" VerticalAlignment="Bottom" Style="{StaticResource SubtleButtonStyle}" Click="OnRefresh"
-                        ToolTipService.ToolTip="Rafraîchir (F5)" AutomationProperties.Name="Rafraîchir">
+                        ToolTipService.ToolTip="{local:Tr Fr='Rafraîchir (F5)', En='Refresh (F5)'}" AutomationProperties.Name="{local:Tr Fr='Rafraîchir', En='Refresh'}">
                     <FontIcon Glyph="&#xE72C;" FontSize="14" />
                 </Button>
                 <Button x:Name="LockButton" VerticalAlignment="Bottom" Visibility="Collapsed" Click="OnLockClick"
-                        ToolTipService.ToolTip="Reverrouiller le dossier maintenant (il se reverrouille aussi dès que tu quittes cette page)">
+                        ToolTipService.ToolTip="{local:Tr Fr='Reverrouiller le dossier maintenant (il se reverrouille aussi dès que tu quittes cette page)', En='Lock the folder again now (it also locks as soon as you leave this page)'}">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <FontIcon Glyph="&#xE72E;" FontSize="14" />
-                        <TextBlock Text="Verrouiller" />
+                        <TextBlock Text="{local:Tr Fr='Verrouiller', En='Lock'}" />
                     </StackPanel>
                 </Button>
                 <Button x:Name="ExtrasButton" VerticalAlignment="Bottom" Visibility="Collapsed" Click="OnSelectExtras"
-                        Content="Cocher les copies en trop"
-                        ToolTipService.ToolTip="Coche toutes les photos sauf la meilleure de chaque groupe (choisie par Immich). Rien n'est supprimé : vérifie, puis Suppr. Immich fusionne alors chaque groupe : la photo gardée récupère les albums et le favori des copies." />
-                <Button x:Name="RestoreAllButton" VerticalAlignment="Bottom" Visibility="Collapsed" Click="OnRestoreAll" Content="Tout restaurer…" />
-                <Button x:Name="EmptyTrashButton" VerticalAlignment="Bottom" Visibility="Collapsed" Click="OnEmptyTrash" Content="Vider la corbeille…" />
+                        Content="{local:Tr Fr='Cocher les copies en trop', En='Select extra copies'}"
+                        ToolTipService.ToolTip="{local:Tr Fr=&quot;Coche toutes les photos sauf la meilleure de chaque groupe (choisie par Immich). Rien n'est supprimé : vérifie, puis Suppr. Immich fusionne alors chaque groupe : la photo gardée récupère les albums et le favori des copies.&quot;, En='Selects every photo except the best one in each group (chosen by Immich). Nothing is deleted yet: check, then press Delete. Immich then merges each group: the photo you keep gets the albums and favourite status of its copies.'}" />
+                <Button x:Name="RestoreAllButton" VerticalAlignment="Bottom" Visibility="Collapsed" Click="OnRestoreAll" Content="{local:Tr Fr='Tout restaurer…', En='Restore all…'}" />
+                <Button x:Name="EmptyTrashButton" VerticalAlignment="Bottom" Visibility="Collapsed" Click="OnEmptyTrash" Content="{local:Tr Fr='Vider la corbeille…', En='Empty trash…'}" />
                 <!-- Tri facile -->
                 <DropDownButton x:Name="SortButton" VerticalAlignment="Bottom" Style="{StaticResource SubtleButtonStyle}"
-                                AutomationProperties.Name="Ordre de tri">
+                                AutomationProperties.Name="{local:Tr Fr='Ordre de tri', En='Sort order'}">
                     <DropDownButton.Flyout>
                         <MenuFlyout Placement="Bottom">
-                            <RadioMenuFlyoutItem x:Name="SortNewest" Text="Plus récentes d'abord" GroupName="tri" Click="OnSort" />
-                            <RadioMenuFlyoutItem x:Name="SortOldest" Text="Plus anciennes d'abord" GroupName="tri" Click="OnSort" />
+                            <RadioMenuFlyoutItem x:Name="SortNewest" Text="{local:Tr Fr=&quot;Plus récentes d'abord&quot;, En='Newest first'}" GroupName="tri" Click="OnSort" />
+                            <RadioMenuFlyoutItem x:Name="SortOldest" Text="{local:Tr Fr=&quot;Plus anciennes d'abord&quot;, En='Oldest first'}" GroupName="tri" Click="OnSort" />
                         </MenuFlyout>
                     </DropDownButton.Flyout>
                 </DropDownButton>
@@ -65,14 +65,14 @@
 
             <!-- Boutons de la personne affichée -->
             <StackPanel x:Name="PersonBar" Grid.Column="2" Orientation="Horizontal" Spacing="6" Visibility="Collapsed">
-                <Button Content="Nommer" Click="OnRename" />
-                <Button Content="Fusionner avec…" Click="OnMerge" />
+                <Button Content="{local:Tr Fr='Nommer', En='Name'}" Click="OnRename" />
+                <Button Content="{local:Tr Fr='Fusionner avec…', En='Merge with…'}" Click="OnMerge" />
             </StackPanel>
 
             <!-- Boutons de l'album affiché -->
             <StackPanel x:Name="AlbumBar" Grid.Column="2" Orientation="Horizontal" Spacing="6" Visibility="Collapsed">
-                <Button Content="Partager l'album…" Click="OnShareAlbum" />
-                <Button x:Name="AlbumMoreButton" Click="OnAlbumMore" ToolTipService.ToolTip="Renommer, décrire, exporter ou supprimer l'album" AutomationProperties.Name="Gérer l'album">
+                <Button Content="{local:Tr Fr=&quot;Partager l'album…&quot;, En='Share album…'}" Click="OnShareAlbum" />
+                <Button x:Name="AlbumMoreButton" Click="OnAlbumMore" ToolTipService.ToolTip="{local:Tr Fr=&quot;Renommer, décrire, exporter ou supprimer l'album&quot;, En='Rename, describe, export or delete the album'}" AutomationProperties.Name="{local:Tr Fr=&quot;Gérer l'album&quot;, En='Manage album'}">
                     <FontIcon Glyph="&#xE712;" />
                 </Button>
             </StackPanel>
@@ -83,25 +83,25 @@
                 <Button x:Name="FavoriteButton" Click="OnFavorite">
                     <FontIcon Glyph="&#xEB51;" />
                 </Button>
-                <Button x:Name="AlbumButton" ToolTipService.ToolTip="Ajouter à un album" AutomationProperties.Name="Ajouter à un album">
+                <Button x:Name="AlbumButton" ToolTipService.ToolTip="{local:Tr Fr='Ajouter à un album', En='Add to album'}" AutomationProperties.Name="{local:Tr Fr='Ajouter à un album', En='Add to album'}">
                     <FontIcon Glyph="&#xE710;" />
                     <Button.Flyout>
                         <MenuFlyout x:Name="AlbumMenu" Opening="OnAlbumMenuOpening" Placement="Bottom" />
                     </Button.Flyout>
                 </Button>
-                <Button x:Name="ExportButton" Click="OnExport" ToolTipService.ToolTip="Exporter les originaux" AutomationProperties.Name="Exporter les originaux">
+                <Button x:Name="ExportButton" Click="OnExport" ToolTipService.ToolTip="{local:Tr Fr='Exporter les originaux', En='Export originals'}" AutomationProperties.Name="{local:Tr Fr='Exporter les originaux', En='Export originals'}">
                     <FontIcon Glyph="&#xE896;" />
                 </Button>
-                <Button x:Name="RemoveFromAlbumButton" Content="Retirer de l'album" Click="OnRemoveFromAlbum" />
+                <Button x:Name="RemoveFromAlbumButton" Content="{local:Tr Fr=&quot;Retirer de l'album&quot;, En='Remove from album'}" Click="OnRemoveFromAlbum" />
                 <Button x:Name="ArchiveButton" Click="OnArchive" />
-                <Button x:Name="RestoreButton" Content="Restaurer" Click="OnRestore" Style="{StaticResource AccentButtonStyle}" />
-                <Button x:Name="DeleteButton" Click="OnDelete" ToolTipService.ToolTip="Mettre à la corbeille" AutomationProperties.Name="Mettre à la corbeille">
+                <Button x:Name="RestoreButton" Content="{local:Tr Fr='Restaurer', En='Restore'}" Click="OnRestore" Style="{StaticResource AccentButtonStyle}" />
+                <Button x:Name="DeleteButton" Click="OnDelete" ToolTipService.ToolTip="{local:Tr Fr='Mettre à la corbeille', En='Move to trash'}" AutomationProperties.Name="{local:Tr Fr='Mettre à la corbeille', En='Move to trash'}">
                     <FontIcon Glyph="&#xE74D;" />
                 </Button>
-                <Button Click="OnClearSelection" ToolTipService.ToolTip="Tout décocher (Échap)" AutomationProperties.Name="Tout décocher">
+                <Button Click="OnClearSelection" ToolTipService.ToolTip="{local:Tr Fr='Tout décocher (Échap)', En='Clear selection (Esc)'}" AutomationProperties.Name="{local:Tr Fr='Tout décocher', En='Clear selection'}">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <FontIcon Glyph="&#xE711;" FontSize="14" />
-                        <TextBlock Text="Tout décocher" />
+                        <TextBlock Text="{local:Tr Fr='Tout décocher', En='Clear selection'}" />
                     </StackPanel>
                 </Button>
             </StackPanel>
@@ -154,7 +154,7 @@
                 Background="{ThemeResource SolidBackgroundFillColorBaseBrush}">
             <InfoBar x:Name="Message" IsClosable="True">
                 <InfoBar.ActionButton>
-                    <Button Content="Réessayer" Click="OnRetry" />
+                    <Button Content="{local:Tr Fr='Réessayer', En='Try again'}" Click="OnRetry" />
                 </InfoBar.ActionButton>
             </InfoBar>
         </Border>

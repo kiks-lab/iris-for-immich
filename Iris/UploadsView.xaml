@@ -12,18 +12,18 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
         <StackPanel Orientation="Horizontal" Spacing="12">
-            <TextBlock Text="Envois" Style="{StaticResource TitleTextBlockStyle}" />
-            <Button Content="Choisir des photos…" Click="OnPickFiles" Style="{StaticResource AccentButtonStyle}" VerticalAlignment="Center" />
-            <Button Content="Choisir un dossier…" Click="OnPickFolder" VerticalAlignment="Center" />
-            <Button x:Name="RetryButton" Content="Réessayer" Click="OnRetry" VerticalAlignment="Center" Visibility="Collapsed"
-                    ToolTipService.ToolTip="Renvoie toutes les photos en erreur" />
-            <Button Content="Effacer les envois terminés" Click="OnClearDone" VerticalAlignment="Center" />
+            <TextBlock Text="{local:Tr Fr='Envois', En='Uploads'}" Style="{StaticResource TitleTextBlockStyle}" />
+            <Button Content="{local:Tr Fr='Choisir des photos…', En='Choose photos…'}" Click="OnPickFiles" Style="{StaticResource AccentButtonStyle}" VerticalAlignment="Center" />
+            <Button Content="{local:Tr Fr='Choisir un dossier…', En='Choose a folder…'}" Click="OnPickFolder" VerticalAlignment="Center" />
+            <Button x:Name="RetryButton" Content="{local:Tr Fr='Réessayer', En='Try again'}" Click="OnRetry" VerticalAlignment="Center" Visibility="Collapsed"
+                    ToolTipService.ToolTip="{local:Tr Fr='Renvoie toutes les photos en erreur', En='Sends all failed photos again'}" />
+            <Button Content="{local:Tr Fr='Effacer les envois terminés', En='Clear finished uploads'}" Click="OnClearDone" VerticalAlignment="Center" />
         </StackPanel>
         <StackPanel Grid.Row="1" Spacing="8">
         <InfoBar x:Name="NoteBar" IsClosable="False" Severity="Warning" />
         <InfoBar x:Name="SkippedBar" IsClosable="True" Severity="Informational" CloseButtonClick="OnSkippedClosed" />
         <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"
-                   Text="Tu peux aussi glisser des photos ou des dossiers n'importe où sur la fenêtre d'Iris, ou les coller (Ctrl+V). Les photos déjà sur le serveur sont reconnues et sautées. Clique sur une photo envoyée pour la voir dans la photothèque ; toutes les photos arrivées dans Immich sont aussi dans Importations." />
+                   Text="{local:Tr Fr=&quot;Tu peux aussi glisser des photos ou des dossiers n'importe où sur la fenêtre d'Iris, ou les coller (Ctrl+V). Les photos déjà sur le serveur sont reconnues et sautées. Clique sur une photo envoyée pour la voir dans la photothèque ; toutes les photos arrivées dans Immich sont aussi dans Importations.&quot;, En='You can also drag photos or folders anywhere onto the Iris window, or paste them (Ctrl+V). Photos already on the server are recognised and skipped. Click an uploaded photo to see it in the library; every photo that has reached Immich is also in Recently added.'}" />
         </StackPanel>
         <ListView x:Name="List" Grid.Row="2" SelectionMode="None" IsItemClickEnabled="True" ItemClick="OnItemClick" ContextRequested="OnItemMenu">
             <ListView.ItemTemplate>

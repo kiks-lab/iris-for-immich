@@ -13,66 +13,66 @@
             <KeyboardAccelerator Key="V" Modifiers="Control" Invoked="OnPasteKey" />
         </NavigationView.KeyboardAccelerators>
         <NavigationView.MenuItems>
-            <NavigationViewItem x:Name="TimelineItem" Content="Photothèque" Icon="Pictures" Tag="timeline" />
-            <NavigationViewItem Content="Importations" Tag="imports">
+            <NavigationViewItem x:Name="TimelineItem" Content="{local:Tr Fr='Photothèque', En='Library'}" Icon="Pictures" Tag="timeline" />
+            <NavigationViewItem Content="{local:Tr Fr='Importations', En='Recently added'}" Tag="imports">
                 <NavigationViewItem.Icon><FontIcon Glyph="&#xE8B5;" /></NavigationViewItem.Icon>
             </NavigationViewItem>
-            <NavigationViewItem Content="Vues récemment" Tag="recent">
+            <NavigationViewItem Content="{local:Tr Fr='Vues récemment', En='Recently viewed'}" Tag="recent">
                 <NavigationViewItem.Icon><FontIcon Glyph="&#xE823;" /></NavigationViewItem.Icon>
             </NavigationViewItem>
-            <NavigationViewItem Content="Favoris" Tag="favorites">
+            <NavigationViewItem Content="{local:Tr Fr='Favoris', En='Favourites'}" Tag="favorites">
                 <NavigationViewItem.Icon><FontIcon Glyph="&#xEB51;" /></NavigationViewItem.Icon>
             </NavigationViewItem>
-            <NavigationViewItem Content="Personnes" Icon="People" Tag="people" />
+            <NavigationViewItem Content="{local:Tr Fr='Personnes', En='People'}" Icon="People" Tag="people" />
             <NavigationViewItem x:Name="AlbumsItem" Content="Albums" Tag="albums">
                 <NavigationViewItem.Icon><FontIcon Glyph="&#xE8F1;" /></NavigationViewItem.Icon>
             </NavigationViewItem>
-            <NavigationViewItem Content="Lieux" Tag="places">
+            <NavigationViewItem Content="{local:Tr Fr='Lieux', En='Places'}" Tag="places">
                 <NavigationViewItem.Icon><FontIcon Glyph="&#xE707;" /></NavigationViewItem.Icon>
             </NavigationViewItem>
-            <NavigationViewItem x:Name="MapItem" Content="Carte" Tag="map">
+            <NavigationViewItem x:Name="MapItem" Content="{local:Tr Fr='Carte', En='Map'}" Tag="map">
                 <NavigationViewItem.Icon><FontIcon Glyph="&#xE774;" /></NavigationViewItem.Icon>
             </NavigationViewItem>
-            <NavigationViewItem x:Name="TagsItem" Content="Étiquettes" Tag="tags">
+            <NavigationViewItem x:Name="TagsItem" Content="{local:Tr Fr='Étiquettes', En='Tags'}" Tag="tags">
                 <NavigationViewItem.Icon><FontIcon Glyph="&#xE8EC;" /></NavigationViewItem.Icon>
             </NavigationViewItem>
-            <NavigationViewItem Content="Au hasard" Tag="random">
+            <NavigationViewItem Content="{local:Tr Fr='Au hasard', En='Shuffle'}" Tag="random">
                 <NavigationViewItem.Icon><FontIcon Glyph="&#xE8B1;" /></NavigationViewItem.Icon>
             </NavigationViewItem>
-            <NavigationViewItem Content="Types de médias" SelectsOnInvoked="False">
+            <NavigationViewItem Content="{local:Tr Fr='Types de médias', En='Media types'}" SelectsOnInvoked="False">
                 <NavigationViewItem.Icon><FontIcon Glyph="&#xE8B9;" /></NavigationViewItem.Icon>
                 <NavigationViewItem.MenuItems>
-                    <NavigationViewItem Content="Vidéos" Tag="videos">
+                    <NavigationViewItem Content="{local:Tr Fr='Vidéos', En='Videos'}" Tag="videos">
                         <NavigationViewItem.Icon><FontIcon Glyph="&#xE714;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
-                    <NavigationViewItem Content="Photos animées" Tag="motion">
+                    <NavigationViewItem Content="{local:Tr Fr='Photos animées', En='Motion photos'}" Tag="motion">
                         <NavigationViewItem.Icon><FontIcon Glyph="&#xE8B2;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
                 </NavigationViewItem.MenuItems>
             </NavigationViewItem>
-            <NavigationViewItem Content="Partages" Tag="shares">
+            <NavigationViewItem Content="{local:Tr Fr='Partages', En='Sharing'}" Tag="shares">
                 <NavigationViewItem.Icon><FontIcon Glyph="&#xE72D;" /></NavigationViewItem.Icon>
             </NavigationViewItem>
             <NavigationViewItemSeparator />
             <NavigationViewItem x:Name="ArchiveItem" Content="Archive" Tag="archive">
                 <NavigationViewItem.Icon><FontIcon Glyph="&#xE7B8;" /></NavigationViewItem.Icon>
             </NavigationViewItem>
-            <NavigationViewItem Content="Dossier verrouillé" Tag="locked">
+            <NavigationViewItem Content="{local:Tr Fr='Dossier verrouillé', En='Locked folder'}" Tag="locked">
                 <NavigationViewItem.Icon><FontIcon Glyph="&#xE72E;" /></NavigationViewItem.Icon>
             </NavigationViewItem>
-            <NavigationViewItem Content="Gros fichiers" Tag="large">
+            <NavigationViewItem Content="{local:Tr Fr='Gros fichiers', En='Large files'}" Tag="large">
                 <NavigationViewItem.Icon><FontIcon Glyph="&#xEDA2;" /></NavigationViewItem.Icon>
             </NavigationViewItem>
-            <NavigationViewItem Content="Doublons" Tag="duplicates">
+            <NavigationViewItem Content="{local:Tr Fr='Doublons', En='Duplicates'}" Tag="duplicates">
                 <NavigationViewItem.Icon><FontIcon Glyph="&#xE8C8;" /></NavigationViewItem.Icon>
             </NavigationViewItem>
-            <NavigationViewItem Content="Corbeille" Icon="Delete" Tag="trash" />
+            <NavigationViewItem Content="{local:Tr Fr='Corbeille', En='Trash'}" Icon="Delete" Tag="trash" />
         </NavigationView.MenuItems>
         <NavigationView.FooterMenuItems>
-            <NavigationViewItem x:Name="UploadsItem" Content="Envois" Tag="uploads">
+            <NavigationViewItem x:Name="UploadsItem" Content="{local:Tr Fr='Envois', En='Uploads'}" Tag="uploads">
                 <NavigationViewItem.Icon><FontIcon Glyph="&#xE898;" /></NavigationViewItem.Icon>
             </NavigationViewItem>
-            <NavigationViewItem x:Name="LogoutItem" Content="Se déconnecter" Icon="BlockContact" Tag="logout" SelectsOnInvoked="False" />
+            <NavigationViewItem x:Name="LogoutItem" Content="{local:Tr Fr='Se déconnecter', En='Sign out'}" Icon="BlockContact" Tag="logout" SelectsOnInvoked="False" />
         </NavigationView.FooterMenuItems>
 
         <Grid>

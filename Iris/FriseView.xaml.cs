@@ -124,8 +124,8 @@ public sealed partial class FriseView : UserControl
             if (count == flat.Count && buckets.Length == months.Length) return;
             var added = count - flat.Count;
             await LoadAsync(source, back);
-            if (added > 0) Say(InfoBarSeverity.Success, added == 1 ? "1 nouvelle photo" : $"{added} nouvelles photos", brief: true);
-            else if (added < 0) Say(InfoBarSeverity.Informational, added == -1 ? "1 photo retirée ailleurs" : $"{-added} photos retirées ailleurs", brief: true);
+            if (added > 0) Say(InfoBarSeverity.Success, added == 1 ? Tr("1 nouvelle photo", "1 new photo") : Tr($"{added} nouvelles photos", $"{added} new photos"), brief: true);
+            else if (added < 0) Say(InfoBarSeverity.Informational, added == -1 ? Tr("1 photo retirée ailleurs", "1 photo removed elsewhere") : Tr($"{-added} photos retirées ailleurs", $"{-added} photos removed elsewhere"), brief: true);
         }
         catch (Exception ex) { await MainWindow.Instance.LeaveIfExpiredAsync(ex); } // serveur injoignable : on réessaiera au prochain tour
     }
@@ -168,7 +168,7 @@ public sealed partial class FriseView : UserControl
         var g = ++generation;
         SortButton.Visibility = Visibility.Visible;
         Chips.Visibility = Visibility.Collapsed;
-        SortButton.Content = Prefs.Current.NewestFirst ? "Récentes d'abord" : "Anciennes d'abord";
+        SortButton.Content = Prefs.Current.NewestFirst ? Tr("Récentes d'abord", "Newest first") : Tr("Anciennes d'abord", "Oldest first");
         SortNewest.IsChecked = Prefs.Current.NewestFirst;
         SortOldest.IsChecked = !Prefs.Current.NewestFirst;
         TitleText.Text = source.Title;
@@ -190,7 +190,7 @@ public sealed partial class FriseView : UserControl
         var nothing = !same && cached is null;
         LoadingPanel.Visibility = nothing ? Visibility.Visible : Visibility.Collapsed;
         if (nothing) CountText.Text = "";
-        LoadingText.Text = "Connexion au serveur…";
+        LoadingText.Text = Tr("Connexion au serveur…", "Connecting to the server…");
         try
         {
             var api = Immich.Current!;
@@ -203,13 +203,13 @@ public sealed partial class FriseView : UserControl
                 {
                     var b = await api.BucketAsync(query, buckets[i].TimeBucket);
                     var monthTitle = Frise.MonthTitle(buckets[i].TimeBucket);
-                    if (source.Kind == "imports") monthTitle = "Importées en " + monthTitle.ToLower(Fr);
+                    if (source.Kind == "imports") monthTitle = Tr($"Importées en {monthTitle.ToLower(Culture)}", $"Added in {monthTitle}");
                     loaded[i] = new Month(monthTitle, b.Id, b.Ratio,
                         b.Thumbhash.Select(Frise.AverageColor).ToArray(),
                         b.IsImage.Select((img, k) => Frise.Duration(img, b.Duration[k])).ToArray(),
                         b.Id.Where((_, k) => b.IsFavorite?[k] == true).ToArray());
                     var n = Interlocked.Increment(ref done);
-                    DispatcherQueue.TryEnqueue(() => { if (g == generation) LoadingText.Text = $"Chargement : {n} / {buckets.Length} mois"; });
+                    DispatcherQueue.TryEnqueue(() => { if (g == generation) LoadingText.Text = Tr($"Chargement : {n} / {buckets.Length} mois", $"Loading: {n} / {buckets.Length} months"); });
                 });
             if (g != generation) return;
             if (source.Kind == "locked") foreach (var m in loaded) Thumbs.Private.UnionWith(m.Ids);
@@ -225,7 +225,7 @@ public sealed partial class FriseView : UserControl
         }
     }
 
-    const string Relocked = "Le dossier verrouillé s'est refermé tout seul : rouvre-le avec ton code.";
+    static string Relocked => Tr("Le dossier verrouillé s'est refermé tout seul : rouvre-le avec ton code.", "The locked folder locked itself: open it again with your PIN.");
 
     async Task LockedFailAsync()
     {
@@ -238,8 +238,8 @@ public sealed partial class FriseView : UserControl
         if (source.Kind == "locked" && ex is SessionExpiredException or HttpRequestException { StatusCode: not null }) { _ = LockedFailAsync(); return; }
         if (await MainWindow.Instance.LeaveIfExpiredAsync(ex)) return;
         offline = ex is OfflineException or HttpRequestException { StatusCode: null } or TaskCanceledException;
-        if (hasCache && offline) Say(InfoBarSeverity.Informational, "Hors ligne : voici la dernière frise connue.");
-        else Say(InfoBarSeverity.Error, ex is IrisException ? ex.Message : "Impossible de charger les photos. " + Erreur.Text(ex));
+        if (hasCache && offline) Say(InfoBarSeverity.Informational, Tr("Hors ligne : voici la dernière frise connue.", "Offline: here is the last known timeline."));
+        else Say(InfoBarSeverity.Error, ex is IrisException ? ex.Message : Tr("Impossible de charger les photos. ", "Couldn't load the photos. ") + Erreur.Text(ex));
     }
 
     // ---- Listes calculées par le serveur : recherche, doublons ----
@@ -248,15 +248,15 @@ public sealed partial class FriseView : UserControl
     SearchQuery? search;
 
     public Task SearchAsync(SearchQuery q) =>
-        ShowListAsync(new FriseSource(q.Text.Length > 0 ? $"« {q.Text} »" : q.City ?? "Recherche", "", "search"), q, "Recherche…", async api =>
+        ShowListAsync(new FriseSource(q.Text.Length > 0 ? Tr($"« {q.Text} »", $"“{q.Text}”") : q.City ?? Tr("Recherche", "Search"), "", "search"), q, Tr("Recherche…", "Searching…"), async api =>
         {
             var found = await api.SearchAsync(q);
             // Recherche par le sens : un seul bloc, par pertinence. Par filtres : rangée par mois, comme la frise.
             Month[] blocks = found.Length == 0 ? []
-                : q.Text.Length > 0 && q.Mode == "smart" ? [ToMonth("Les plus proches", found)]
+                : q.Text.Length > 0 && q.Mode == "smart" ? [ToMonth(Tr("Les plus proches", "Closest matches"), found)]
                 : ByDate(found);
             var smart = q.Text.Length > 0 && q.Mode == "smart"; // le serveur rend toujours les plus proches, pas un compte exact
-            return (blocks, found.Length switch { 0 => "Aucun résultat", 1 => "1 résultat", var n when smart => $"les {n} plus proches", var n => $"{n} résultats" });
+            return (blocks, found.Length switch { 0 => Tr("Aucun résultat", "No results"), 1 => Tr("1 résultat", "1 result"), var n when smart => Tr($"les {n} plus proches", $"{n} closest matches"), var n => Tr($"{n} résultats", $"{n} results") });
         });
 
     // Rangée par mois ; par année quand les résultats sont trop clairsemés (sinon une photo par bloc).
@@ -271,7 +271,7 @@ public sealed partial class FriseView : UserControl
 
     /// Les groupes de photos semblables trouvés par Immich : on coche celles en trop, puis Suppr.
     public Task DuplicatesAsync() =>
-        ShowListAsync(new FriseSource("Doublons", "", "duplicates"), null, "Recherche des doublons…", async api =>
+        ShowListAsync(new FriseSource(Tr("Doublons", "Duplicates"), "", "duplicates"), null, Tr("Recherche des doublons…", "Looking for duplicates…"), async api =>
         {
             var groups = (await api.DuplicatesAsync()).Where(d => d.Assets.Length > 1).ToArray();
             dupGroups = groups;
@@ -282,8 +282,8 @@ public sealed partial class FriseView : UserControl
                 return d.Assets.Select(a => a.Id).Where(id => !keep.Contains(id));
             })];
             var blocks = groups
-                .Select((d, i) => ToMonth($"Groupe {i + 1} · {d.Assets.Length} photos semblables", d.Assets)).ToArray();
-            return (blocks, blocks.Length switch { 0 => "Aucun doublon", 1 => "1 groupe", var n => $"{n} groupes" });
+                .Select((d, i) => ToMonth(Tr($"Groupe {i + 1} · {d.Assets.Length} photos semblables", $"Group {i + 1} · {d.Assets.Length} similar photos"), d.Assets)).ToArray();
+            return (blocks, blocks.Length switch { 0 => Tr("Aucun doublon", "No duplicates"), 1 => Tr("1 groupe", "1 group"), var n => Tr($"{n} groupes", $"{n} groups") });
         });
 
     /// La photo (ou les photos) d'un groupe qu'Immich conseille de garder ; jamais vide.
@@ -406,7 +406,7 @@ public sealed partial class FriseView : UserControl
         foreach (var m in memories.Where(m => m.Assets.Length > 0))
         {
             var years = m.Data?.Year is int y ? DateTime.Now.Year - y : 0;
-            var label = years switch { 0 => "Souvenir", 1 => "Il y a 1 an", _ => $"Il y a {years} ans" };
+            var label = years switch { 0 => Tr("Souvenir", "Memory"), 1 => Tr("Il y a 1 an", "1 year ago"), _ => Tr($"Il y a {years} ans", $"{years} years ago") };
             var image = new Image { Stretch = Microsoft.UI.Xaml.Media.Stretch.UniformToFill };
             var ring = new Border { Width = 88, Height = 88, CornerRadius = new CornerRadius(44), Child = image,
                 BorderThickness = new Thickness(3), BorderBrush = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["AccentFillColorDefaultBrush"] };
@@ -414,7 +414,7 @@ public sealed partial class FriseView : UserControl
             stack.Children.Add(ring);
             stack.Children.Add(new TextBlock { Text = label, FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center });
             var button = new Button { Content = stack, Style = (Style)Application.Current.Resources["SubtleButtonStyle"], Padding = new Thickness(6) };
-            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, "Souvenir : " + label);
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, Tr("Souvenir : ", "Memory: ") + label);
             var ids = m.Assets.Select(a => a.Id).ToList();
             button.Click += (_, _) => MainWindow.Instance.Viewer.Open(ids, 0, ring);
             Memories.Children.Add(button);
@@ -446,7 +446,7 @@ public sealed partial class FriseView : UserControl
         favorites.Clear();
         foreach (var m in months) favorites.UnionWith(m.Favorites ?? []);
         if (selection.Active) UpdateBars();
-        CountText.Text = flat.Count switch { 0 => "Aucune photo", 1 => "1 élément", var n => $"{n:N0} photos et vidéos" };
+        CountText.Text = flat.Count switch { 0 => Tr("Aucune photo", "No photos"), 1 => Tr("1 élément", "1 item"), var n => Tr($"{n:N0} photos et vidéos", $"{n.ToString("N0", Culture)} photos and videos") };
         Relayout(top);
     }
 
@@ -579,17 +579,17 @@ public sealed partial class FriseView : UserControl
         CountText.Visibility = Whole.ActualWidth < 700 && (k is "album" or "person" or "trash") ? Visibility.Collapsed : Visibility.Visible; // petite fenêtre : la place va au titre
         NoteText.Text = source.Note ?? "";
         NoteText.Visibility = string.IsNullOrWhiteSpace(source.Note) ? Visibility.Collapsed : Visibility.Visible;
-        SelectionText.Text = n == 1 ? "1 sélectionnée" : $"{n} sélectionnées";
+        SelectionText.Text = n == 1 ? Tr("1 sélectionnée", "1 selected") : Tr($"{n} sélectionnées", $"{n} selected");
         static Visibility V(bool b) => b ? Visibility.Visible : Visibility.Collapsed;
         ExtrasButton.Visibility = V(k == "duplicates" && n == 0);
         FavoriteButton.Visibility = AlbumButton.Visibility = DeleteButton.Visibility = ExportButton.Visibility = V(k != "trash");
-        var (heart, label) = AllFavorite(selection.Ids) ? ("\uEA92", "Retirer des favoris") : ("\uEB51", "Ajouter aux favoris");
+        var (heart, label) = AllFavorite(selection.Ids) ? ("\uEA92", Tr("Retirer des favoris", "Remove from favourites")) : ("\uEB51", Tr("Ajouter aux favoris", "Add to favourites"));
         ((FontIcon)FavoriteButton.Content).Glyph = heart;
         ToolTipService.SetToolTip(FavoriteButton, label);
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(FavoriteButton, label);
         if (k == "locked") FavoriteButton.Visibility = AlbumButton.Visibility = Visibility.Collapsed;
         ArchiveButton.Visibility = V(k is "timeline" or "favorites" or "archive" or "person" or "search");
-        ArchiveButton.Content = k == "archive" ? "Désarchiver" : "Archiver";
+        ArchiveButton.Content = k == "archive" ? Tr("Désarchiver", "Unarchive") : Tr("Archiver", "Archive");
         RemoveFromAlbumButton.Visibility = V(k == "album");
         RestoreButton.Visibility = V(k == "trash");
     }
@@ -641,20 +641,26 @@ public sealed partial class FriseView : UserControl
     async void OnRestoreAll(object sender, RoutedEventArgs e)
     {
         var n = flat.Count;
-        if (n == 0) { Say(InfoBarSeverity.Informational, "La corbeille est vide.", brief: true); return; }
-        if (!await Dialogs.ConfirmAsync("Tout restaurer ?", (n == 1 ? "L'élément de la corbeille revient" : $"Les {n} éléments de la corbeille reviennent") + " dans ta photothèque.", "Tout restaurer")) return;
-        if (await Act((api, _) => api.RestoreAllAsync(), only: [])) Say(InfoBarSeverity.Success, n == 1 ? "1 élément restauré." : $"{n} éléments restaurés.", brief: true);
+        if (n == 0) { Say(InfoBarSeverity.Informational, Tr("La corbeille est vide.", "The trash is empty."), brief: true); return; }
+        if (!await Dialogs.ConfirmAsync(Tr("Tout restaurer ?", "Restore everything?"), n == 1
+                ? Tr("L'élément de la corbeille revient dans ta photothèque.", "The item in the trash goes back to your library.")
+                : Tr($"Les {n} éléments de la corbeille reviennent dans ta photothèque.", $"The {n} items in the trash go back to your library."), Tr("Tout restaurer", "Restore all"))) return;
+        if (await Act((api, _) => api.RestoreAllAsync(), only: [])) Say(InfoBarSeverity.Success, n == 1 ? Tr("1 élément restauré.", "1 item restored.") : Tr($"{n} éléments restaurés.", $"{n} items restored."), brief: true);
     }
 
     async void OnEmptyTrash(object sender, RoutedEventArgs e)
     {
         var n = flat.Count;
-        if (n == 0) { Say(InfoBarSeverity.Informational, "La corbeille est vide.", brief: true); return; }
-        if (!await Dialogs.ConfirmAsync("Vider la corbeille ?",
-                (n == 1 ? "L'élément de la corbeille sera effacé" : $"Les {n} éléments de la corbeille seront effacés")
-                + " pour de bon du serveur, ici et dans l'appli Immich. " + (n == 1 ? "Tu ne pourras pas le récupérer." : "Tu ne pourras pas les récupérer.")
-                + "\n\nLes photos du dossier verrouillé qui ont été jetées sont effacées aussi, même si tu ne les vois pas forcément ici.",
-                "Effacer pour de bon", danger: true)) return;
+        if (n == 0) { Say(InfoBarSeverity.Informational, Tr("La corbeille est vide.", "The trash is empty."), brief: true); return; }
+        if (!await Dialogs.ConfirmAsync(Tr("Vider la corbeille ?", "Empty the trash?"),
+                (n == 1
+                    ? Tr("L'élément de la corbeille sera effacé pour de bon du serveur, ici et dans l'appli Immich. Tu ne pourras pas le récupérer.",
+                        "The item in the trash will be permanently deleted from the server, here and in the Immich app. You won't be able to get it back.")
+                    : Tr($"Les {n} éléments de la corbeille seront effacés pour de bon du serveur, ici et dans l'appli Immich. Tu ne pourras pas les récupérer.",
+                        $"The {n} items in the trash will be permanently deleted from the server, here and in the Immich app. You won't be able to get them back."))
+                + "\n\n" + Tr("Les photos du dossier verrouillé qui ont été jetées sont effacées aussi, même si tu ne les vois pas forcément ici.",
+                    "Trashed photos from the locked folder are deleted too, even if you can't see them here."),
+                Tr("Effacer pour de bon", "Delete permanently"), danger: true)) return;
         var count = 0;
         var shown = flat.ToArray();
         if (await Act(async (api, _) =>
@@ -662,8 +668,9 @@ public sealed partial class FriseView : UserControl
                 count = await api.EmptyTrashAsync();
                 emptied.UnionWith(shown); // avant que la page soit relue
             }, only: []))
-            Say(InfoBarSeverity.Success, count == 0 ? "Corbeille vidée : tout était déjà en cours d'effacement."
-                : "Corbeille vidée : " + (count == 1 ? "1 élément effacé" : $"{count} éléments effacés") + " pour de bon.", brief: true);
+            Say(InfoBarSeverity.Success, count == 0 ? Tr("Corbeille vidée : tout était déjà en cours d'effacement.", "Trash emptied: everything was already being deleted.")
+                : count == 1 ? Tr("Corbeille vidée : 1 élément effacé pour de bon.", "Trash emptied: 1 item permanently deleted.")
+                : Tr($"Corbeille vidée : {count} éléments effacés pour de bon.", $"Trash emptied: {count} items permanently deleted."), brief: true);
     }
 
     async void OnRemoveFromAlbum(object sender, RoutedEventArgs e) =>
@@ -675,8 +682,9 @@ public sealed partial class FriseView : UserControl
     {
         if (source.Kind == "duplicates") { await ResolveAsync(ids); return; }
         var n = ids.Count;
-        if (await Dialogs.ConfirmAsync(n == 1 ? "Mettre cet élément à la corbeille ?" : $"Mettre ces {n} éléments à la corbeille ?",
-                (n == 1 ? "Il reste récupérable" : "Ils restent récupérables") + " 30 jours dans la corbeille d'Immich.", "Mettre à la corbeille"))
+        if (await Dialogs.ConfirmAsync(n == 1 ? Tr("Mettre cet élément à la corbeille ?", "Move this item to the trash?") : Tr($"Mettre ces {n} éléments à la corbeille ?", $"Move these {n} items to the trash?"),
+                n == 1 ? Tr("Il reste récupérable 30 jours dans la corbeille d'Immich.", "You can restore it from the Immich trash for 30 days.")
+                    : Tr("Ils restent récupérables 30 jours dans la corbeille d'Immich.", "You can restore them from the Immich trash for 30 days."), Tr("Mettre à la corbeille", "Move to trash")))
             await Act((api, x) => api.TrashAsync(x), only: ids);
     }
 
@@ -699,59 +707,59 @@ public sealed partial class FriseView : UserControl
         }
         void Line() => menu.Items.Add(new MenuFlyoutSeparator());
 
-        if (!many) Add("Ouvrir", "\uE8A7", () => OpenPhoto(id, tile), "Entrée");
-        Add(many ? $"Copier les {ids.Count} photos" : "Copier", "\uE8C8", () => _ = Transfer.CopyAsync(ids), "Ctrl+C");
-        if (!many) Add("Ouvrir avec…", "\uE7AC", async () => { if (await Transfer.OpenWithAsync(id) is string said) Say(InfoBarSeverity.Informational, said); });
+        if (!many) Add(Tr("Ouvrir", "Open"), "\uE8A7", () => OpenPhoto(id, tile), Tr("Entrée", "Enter"));
+        Add(many ? Tr($"Copier les {ids.Count} photos", $"Copy {ids.Count} photos") : Tr("Copier", "Copy"), "\uE8C8", () => _ = Transfer.CopyAsync(ids), "Ctrl+C");
+        if (!many) Add(Tr("Ouvrir avec…", "Open with…"), "\uE7AC", async () => { if (await Transfer.OpenWithAsync(id) is string said) Say(InfoBarSeverity.Informational, said); });
         var shareable = k is not ("trash" or "locked");
-        if (shareable) Add("Partager par un lien…", "\uE71B", () => _ = ShareAsync(ids));
-        Add(many ? "Exporter les originaux…" : "Exporter l'original…", "\uE896", () => _ = Transfer.ExportAsync(ids));
-        if (!many && k is not ("timeline" or "trash" or "archive" or "locked")) Add("Afficher dans la photothèque", "\uE8B9", () => RequestShowInTimeline(id));
+        if (shareable) Add(Tr("Partager par un lien…", "Share with a link…"), "\uE71B", () => _ = ShareAsync(ids));
+        Add(many ? Tr("Exporter les originaux…", "Export originals…") : Tr("Exporter l'original…", "Export original…"), "\uE896", () => _ = Transfer.ExportAsync(ids));
+        if (!many && k is not ("timeline" or "trash" or "archive" or "locked")) Add(Tr("Afficher dans la photothèque", "Show in library"), "\uE8B9", () => RequestShowInTimeline(id));
         Line();
         if (k == "trash")
         {
-            Add("Restaurer", "\uE777", () => _ = Act((api, x) => api.RestoreAsync(x), only: ids));
+            Add(Tr("Restaurer", "Restore"), "\uE777", () => _ = Act((api, x) => api.RestoreAsync(x), only: ids));
         }
         else if (k == "locked")
         {
-            Add("Retirer du dossier verrouillé", "\uE785", () => _ = Act((api, x) => api.SetVisibilityAsync(x, "timeline"), only: ids));
+            Add(Tr("Retirer du dossier verrouillé", "Remove from locked folder"), "\uE785", () => _ = Act((api, x) => api.SetVisibilityAsync(x, "timeline"), only: ids));
             Line();
-            Add("Mettre à la corbeille", "\uE74D", () => _ = TrashAsync(ids), "Suppr");
+            Add(Tr("Mettre à la corbeille", "Move to trash"), "\uE74D", () => _ = TrashAsync(ids), Tr("Suppr", "Delete"));
         }
         else
         {
             var known = AllFavorite(ids);
-            Add(known ? "Retirer des favoris" : "Ajouter aux favoris", known ? "\uEA92" : "\uEB51", () => _ = FavoriteAsync(ids));
-            var albums = new MenuFlyoutSubItem { Text = "Ajouter à un album", Icon = new FontIcon { Glyph = "\uE710" } };
+            Add(known ? Tr("Retirer des favoris", "Remove from favourites") : Tr("Ajouter aux favoris", "Add to favourites"), known ? "\uEA92" : "\uEB51", () => _ = FavoriteAsync(ids));
+            var albums = new MenuFlyoutSubItem { Text = Tr("Ajouter à un album", "Add to album"), Icon = new FontIcon { Glyph = "\uE710" } };
             menu.Items.Add(albums);
             _ = FillAlbumsAsync(albums.Items, ids);
             if (k == "album")
             {
-                var moves = new MenuFlyoutSubItem { Text = "Déplacer vers un autre album", Icon = new FontIcon { Glyph = "\uE8DE" } };
+                var moves = new MenuFlyoutSubItem { Text = Tr("Déplacer vers un autre album", "Move to another album"), Icon = new FontIcon { Glyph = "\uE8DE" } };
                 menu.Items.Add(moves);
                 _ = FillAlbumsAsync(moves.Items, ids, from: source.Id);
             }
-            if (k == "album" && !many) Add("Utiliser comme couverture de l'album", "\uE91B", async () =>
+            if (k == "album" && !many) Add(Tr("Utiliser comme couverture de l'album", "Use as album cover"), "\uE91B", async () =>
             {
-                if (await Act((api, x) => api.EditAlbumAsync(source.Id!, new { albumThumbnailAssetId = x[0] }), reload: false, only: ids)) Say(InfoBarSeverity.Success, "C'est la nouvelle couverture de l'album.", brief: true);
+                if (await Act((api, x) => api.EditAlbumAsync(source.Id!, new { albumThumbnailAssetId = x[0] }), reload: false, only: ids)) Say(InfoBarSeverity.Success, Tr("C'est la nouvelle couverture de l'album.", "This is now the album cover."), brief: true);
             });
-            if (k == "album") Add("Retirer de l'album", "\uE738", () => _ = Act((api, x) => api.RemoveFromAlbumAsync(source.Id!, x), only: ids));
-            Add("Ajouter une étiquette…", "\uE8EC", () => _ = TagPhotosAsync(ids));
-            Add("Modifier la date…", "\uE787", () => _ = EditDateAsync(ids));
-            Add("Modifier le lieu…", "\uE707", () => _ = EditPlaceAsync(ids));
-            Add("Mettre dans le dossier verrouillé…", "\uE72E", () => _ = MoveToLockedAsync(ids));
+            if (k == "album") Add(Tr("Retirer de l'album", "Remove from album"), "\uE738", () => _ = Act((api, x) => api.RemoveFromAlbumAsync(source.Id!, x), only: ids));
+            Add(Tr("Ajouter une étiquette…", "Add a tag…"), "\uE8EC", () => _ = TagPhotosAsync(ids));
+            Add(Tr("Modifier la date…", "Change date…"), "\uE787", () => _ = EditDateAsync(ids));
+            Add(Tr("Modifier le lieu…", "Change location…"), "\uE707", () => _ = EditPlaceAsync(ids));
+            Add(Tr("Mettre dans le dossier verrouillé…", "Move to locked folder…"), "\uE72E", () => _ = MoveToLockedAsync(ids));
             if (k is "timeline" or "favorites" or "archive" or "person" or "search")
-                Add(k == "archive" ? "Désarchiver" : "Archiver", "\uE7B8",
+                Add(k == "archive" ? Tr("Désarchiver", "Unarchive") : Tr("Archiver", "Archive"), "\uE7B8",
                     () => _ = Act((api, x) => api.SetVisibilityAsync(x, k == "archive" ? "timeline" : "archive"), only: ids));
             Line();
-            Add("Mettre à la corbeille", "\uE74D", () => _ = TrashAsync(ids), "Suppr");
+            Add(Tr("Mettre à la corbeille", "Move to trash"), "\uE74D", () => _ = TrashAsync(ids), Tr("Suppr", "Delete"));
         }
         if (k == "duplicates" && !many && dupGroups.FirstOrDefault(d => d.Assets.Any(a => a.Id == id)) is { } group)
         {
             Line();
-            Add("Garder celle-ci, jeter les autres du groupe", "\uE73E", () => _ = ResolveAsync([.. group.Assets.Select(a => a.Id).Where(x => x != id)]));
+            Add(Tr("Garder celle-ci, jeter les autres du groupe", "Keep this one, trash the rest of the group"), "\uE73E", () => _ = ResolveAsync([.. group.Assets.Select(a => a.Id).Where(x => x != id)]));
         }
-        if (selection.Active) { Line(); Add("Tout décocher", "\uE711", selection.Clear, "Échap"); }
-        else { Line(); Add("Cocher", "\uE73E", () => selection.Toggle(id), "Ctrl+clic"); }
+        if (selection.Active) { Line(); Add(Tr("Tout décocher", "Clear selection"), "\uE711", selection.Clear, Tr("Échap", "Esc")); }
+        else { Line(); Add(Tr("Cocher", "Select"), "\uE73E", () => selection.Toggle(id), Tr("Ctrl+clic", "Ctrl+click")); }
     }
 
     /// L'album ouvert vient d'être supprimé (ou quitté) : la page Albums prend la place, avec ce message.
@@ -781,12 +789,12 @@ public sealed partial class FriseView : UserControl
     // Lien public d'Immich (comme « Partager » sur le site) copié dans le presse-papiers.
     async Task ShareAsync(IReadOnlyCollection<string> ids)
     {
-        if (await Partage.PhotosAsync(ids) is string link) Say(InfoBarSeverity.Success, "Lien de partage copié : " + link);
+        if (await Partage.PhotosAsync(ids) is string link) Say(InfoBarSeverity.Success, Tr("Lien de partage copié : ", "Shared link copied: ") + link);
     }
 
     async void OnShareAlbum(object sender, RoutedEventArgs e)
     {
-        if (await Partage.AlbumAsync(source.Id!, source.Title, flat.Count, flat) is string link) Say(InfoBarSeverity.Success, "Lien de l'album copié : " + link);
+        if (await Partage.AlbumAsync(source.Id!, source.Title, flat.Count, flat) is string link) Say(InfoBarSeverity.Success, Tr("Lien de l'album copié : ", "Album link copied: ") + link);
     }
 
     /// Range des photos dans un album, et le dit. from : l'album ouvert, d'où les retirer ensuite (déplacement).
@@ -802,21 +810,26 @@ public sealed partial class FriseView : UserControl
             }, reload: from is not null, only: ids)) return;
         var done = ids.Count - refused;
         var verb = from is null ? "rangée" : "déplacée";
+        var verbEn = from is null ? "added" : "moved";
         if (refused == 0)
-            Say(InfoBarSeverity.Success, (done == 1 ? $"Photo {verb}" : $"{done} photos {verb}s") + $" dans l'album « {album} ».", brief: true);
+            Say(InfoBarSeverity.Success, Tr((done == 1 ? $"Photo {verb}" : $"{done} photos {verb}s") + $" dans l'album « {album} ».",
+                (done == 1 ? $"Photo {verbEn}" : $"{done} photos {verbEn}") + $" to the album “{album}”."), brief: true);
         else
-            Say(InfoBarSeverity.Warning, (done == 0 ? $"Aucune photo {verb}" : done == 1 ? $"1 photo {verb}" : $"{done} photos {verb}s") + $" dans l'album « {album} ». "
-                + (refused == 1 ? "1 photo refusée par le serveur" : $"{refused} photos refusées par le serveur")
-                + (from is null ? "." : refused == 1 ? " est restée ici." : " sont restées ici."));
+            Say(InfoBarSeverity.Warning, Tr((done == 0 ? $"Aucune photo {verb}" : done == 1 ? $"1 photo {verb}" : $"{done} photos {verb}s") + $" dans l'album « {album} ». "
+                    + (refused == 1 ? "1 photo refusée par le serveur" : $"{refused} photos refusées par le serveur")
+                    + (from is null ? "." : refused == 1 ? " est restée ici." : " sont restées ici."),
+                (done == 0 ? $"No photo {verbEn}" : done == 1 ? $"1 photo {verbEn}" : $"{done} photos {verbEn}") + $" to the album “{album}”. "
+                    + (refused == 1 ? "1 photo refused by the server" : $"{refused} photos refused by the server")
+                    + (from is null ? "." : " stayed here.")));
     }
 
     /// Les albums où ranger ces photos (seulement ceux que je peux modifier). from : déplacer depuis cet album, qui n'est pas proposé.
     async Task FillAlbumsAsync(IList<MenuFlyoutItemBase> items, IReadOnlyCollection<string> ids, string? from = null)
     {
-        var create = new MenuFlyoutItem { Text = "Nouvel album…", Icon = new FontIcon { Glyph = "\uE710" } };
+        var create = new MenuFlyoutItem { Text = Tr("Nouvel album…", "New album…"), Icon = new FontIcon { Glyph = "\uE710" } };
         create.Click += async (_, _) =>
         {
-            var name = await Dialogs.AskAsync("Nouvel album", "Nom de l'album");
+            var name = await Dialogs.AskAsync(Tr("Nouvel album", "New album"), Tr("Nom de l'album", "Album name"));
             // Créé vide puis rempli : à la création, Immich écarte sans le dire les photos qu'il refuse.
             if (name is not null) await FileAsync(name, async (api, x) => await api.AddToAlbumAsync((await api.CreateAlbumAsync(name, [])).Id, x), ids, from);
         };
@@ -831,7 +844,7 @@ public sealed partial class FriseView : UserControl
                 items.Add(item);
             }
         }
-        catch (Exception) { items.Add(new MenuFlyoutItem { Text = "Albums indisponibles", IsEnabled = false }); }
+        catch (Exception) { items.Add(new MenuFlyoutItem { Text = Tr("Albums indisponibles", "Albums unavailable"), IsEnabled = false }); }
     }
 
     // Menu « Ajouter à un album » de la barre du haut : rempli à l'ouverture avec les albums du serveur.
