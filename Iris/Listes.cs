@@ -282,7 +282,7 @@ static class Recents
         try
         {
             Directory.CreateDirectory(Immich.DataDir);
-            File.WriteAllText(File_, JsonSerializer.Serialize(list));
+            Fichiers.Write(File_, JsonSerializer.Serialize(list));
         }
         catch (Exception) { } // liste non enregistrée : pas grave
     }

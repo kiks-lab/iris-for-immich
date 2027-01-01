@@ -40,6 +40,25 @@ Check(Frise.RowAt([0, 64, 200], 63) == 0 && Frise.RowAt([0, 64, 200], 64) == 1 &
 string[] old = ["a", "b", "c", "d"];
 Check(Frise.Nearest(old, 1, _ => true) == "b" && Frise.Nearest(old, 1, x => x != "b") == "c" && Frise.Nearest(old, 3, x => x == "a") == "a" && Frise.Nearest(old, 1, _ => false) is null, "photo du haut disparue : sa voisine");
 
+// Vérification automatique : ne redemander que les mois changés.
+Check(Frise.Same([("12", 5), ("11", 3), ("10", 2)], [("2027-01", 1), ("12", 4), ("11", 3), ("10", 2)]).SequenceEqual([-1, -1, 1, 2]), "mois gardés : mêmes date et nombre");
+Check(Frise.Same([("12", 5), ("11", 3)], [("12", 6), ("11", 2)]).SequenceEqual([-1, -1]) && Frise.Same([], [("12", 5)]).SequenceEqual([-1]), "une photo de plus et une de moins : les deux mois sont vus");
+
+// Fichiers d'état : remplacés d'un coup ; une écriture ratée laisse l'ancien entier.
+var dir = Directory.CreateTempSubdirectory("iris-verif").FullName;
+var state = Path.Combine(dir, "etat.json");
+Fichiers.Write(state, "ancien, bien plus long");
+Fichiers.Write(state, "été");
+Check(File.ReadAllText(state) == "été" && File.ReadAllBytes(state).Length == 5 && Directory.GetFiles(dir).Length == 1, "fichier d'état remplacé, sans reste");
+Fichiers.Write(state, "trop tard", () => false);
+var failed = false;
+using (File.Open(state, FileMode.Open, FileAccess.Read, FileShare.Read))
+    try { Fichiers.Write(state, "nouveau"); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { failed = true; }
+Check(failed && File.ReadAllText(state) == "été" && Directory.GetFiles(dir).Length == 1, "écriture ratée ou annulée : l'ancien reste entier");
+Parallel.For(0, 40, i => Fichiers.Write(state, new string((char)('a' + i % 26), 5000)));
+Check(File.ReadAllText(state) is { Length: 5000 } t5 && t5.Distinct().Count() == 1 && Directory.GetFiles(dir).Length == 1, "écritures en même temps : une seule, entière");
+Directory.Delete(dir, true);
+
 // Changer la date garde le fuseau de la photo.
 var noel = new DateTime(2025, 12, 25, 10, 0, 0);
 var ete = new DateTime(2025, 7, 14, 10, 0, 0);

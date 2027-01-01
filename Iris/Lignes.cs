@@ -448,8 +448,15 @@ static class Thumbs
 
     public static async Task<BitmapImage> ToBitmapAsync(byte[] bytes)
     {
+        using var memory = new MemoryStream(bytes);
+        return await ToBitmapAsync(memory);
+    }
+
+    public static async Task<BitmapImage> ToBitmapAsync(Stream from)
+    {
+        using var stream = from.AsRandomAccessStream();
         var bitmap = new BitmapImage();
-        await bitmap.SetSourceAsync(new MemoryStream(bytes).AsRandomAccessStream());
+        await bitmap.SetSourceAsync(stream);
         return bitmap;
     }
 

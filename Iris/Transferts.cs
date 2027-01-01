@@ -155,7 +155,7 @@ static class Uploader
             var files = Items.Where(i => !i.Backup && !i.Done && !i.Refused && !i.Unreadable).Select(i => i.FilePath).ToList();
             if (files.Count == 0) { File.Delete(PendingFile); return; }
             Directory.CreateDirectory(Immich.DataDir);
-            File.WriteAllText(PendingFile, JsonSerializer.Serialize(new Pending(owner!, files)));
+            Fichiers.Write(PendingFile, JsonSerializer.Serialize(new Pending(owner!, files)));
         }
         catch (Exception ex) { Log.Write(ex); }
     }
@@ -218,8 +218,9 @@ static class Uploader
             {
                 // Immich accepterait un fichier vide, et garderait une photo qui ne s'ouvre jamais.
                 if (new FileInfo(item.FilePath).Length == 0) throw new IrisException(Tr("le fichier est vide", "the file is empty"));
-                sha1[item.FilePath] = await Task.Run(() => Sha1(item.FilePath));
+                sha1[item.FilePath] = await Task.Run(() => Sha1Async(item.FilePath, ct), ct);
             }
+            catch (Exception) when (ct.IsCancellationRequested) { throw; } // déconnexion : le fichier n'a rien
             catch (Exception ex) { item.Status = Unreadable(ex); }
         }
         if (sha1.Count == 0) return; // tout le lot était illisible
@@ -256,10 +257,11 @@ static class Uploader
         _ => Erreur.Text(ex),
     };
 
-    static string Sha1(string path)
+    // À lancer hors du fil de l'interface : un fichier déjà en mémoire se lit sans jamais rendre la main.
+    static async Task<string> Sha1Async(string path, CancellationToken ct)
     {
-        using var stream = File.OpenRead(path);
-        return Convert.ToHexString(SHA1.HashData(stream)).ToLowerInvariant();
+        await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 17, FileOptions.Asynchronous | FileOptions.SequentialScan);
+        return Convert.ToHexString(await SHA1.HashDataAsync(stream, ct)).ToLowerInvariant();
     }
 
     public static void Remove(UploadItem item)

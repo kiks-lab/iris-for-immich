@@ -26,6 +26,8 @@ public sealed partial class FriseView : UserControl
     double[] offsets = [];   // haut de chaque ligne, pour la réglette
     string[] monthOf = [];   // mois de chaque ligne, pour la bulle de la réglette
     int[] rowOf = [];        // ligne de chaque photo de « flat »
+    (string Key, int Count)[]? shownBuckets; // les mois de « months » tels que le serveur les a comptés ; null : inconnus (cache, changé ici, relecture complète en cours)
+    int saves;               // la dernière frise à écrire sur le disque
     string? shownQuery;      // la frise par mois affichée en ce moment (null : une liste, ou rien)
     (string Id, double Above, double Offset)? held; // la photo gardée en haut par la dernière mise en page, tant qu'on ne défile pas
     double total, laidOutWidth;
@@ -58,7 +60,7 @@ public sealed partial class FriseView : UserControl
         Key(VirtualKey.Delete, VirtualKeyModifiers.None, () => { if (selection.Active && source.Kind != "trash") _ = TrashAsync(selection.Ids.ToList()); });
         Key(VirtualKey.Escape, VirtualKeyModifiers.None, selection.Clear);
 
-        // Rafraîchissement automatique : toutes les 30 s, on regarde si le serveur a des photos en plus ou en moins.
+        // Rafraîchissement automatique : au délai choisi dans Paramètres (10 s au départ), on regarde si le serveur a des photos en plus ou en moins.
         refresh = DispatcherQueue.CreateTimer();
         refresh.Interval = TimeSpan.FromSeconds(Math.Max(5, Prefs.Current.RefreshSeconds));
         Key(VirtualKey.F5, VirtualKeyModifiers.None, Reload);
@@ -121,14 +123,16 @@ public sealed partial class FriseView : UserControl
             var count = buckets.Sum(b => b.Count);
             if (g != generation) return;
             if (offline) { await LoadAsync(source, back); return; } // le serveur répond de nouveau : tout est relu, et le bandeau s'en va
-            if (count == flat.Count && buckets.Length == months.Length) return;
+            if (shownBuckets is { } shown ? Signature(buckets).SequenceEqual(shown) : count == flat.Count && buckets.Length == months.Length) return;
             var added = count - flat.Count;
-            await LoadAsync(source, back);
+            await LoadAsync(source, back, onlyChanged: true);
             if (added > 0) Say(InfoBarSeverity.Success, added == 1 ? Tr("1 nouvelle photo", "1 new photo") : Tr($"{added} nouvelles photos", $"{added} new photos"), brief: true);
             else if (added < 0) Say(InfoBarSeverity.Informational, added == -1 ? Tr("1 photo retirée ailleurs", "1 photo removed elsewhere") : Tr($"{-added} photos retirées ailleurs", $"{-added} photos removed elsewhere"), brief: true);
         }
         catch (Exception ex) { await MainWindow.Instance.LeaveIfExpiredAsync(ex); } // serveur injoignable : on réessaiera au prochain tour
     }
+
+    static (string Key, int Count)[] Signature(Bucket[] buckets) => [.. buckets.Select(b => (b.TimeBucket, b.Count))];
 
     int said;
     bool offline; // le dernier chargement n'a pas trouvé le serveur
@@ -158,12 +162,14 @@ public sealed partial class FriseView : UserControl
 
     /// Charge une frise depuis le serveur. Cache : affiche d'abord la dernière frise connue (démarrage instantané, hors ligne).
     /// back : action du bouton Retour (album ou personne ouverts depuis leur liste).
-    public async Task LoadAsync(FriseSource source, Action? back = null)
+    /// onlyChanged : ne redemande que les mois dont le compte a changé (vérification automatique) ; les autres restent ceux affichés.
+    public async Task LoadAsync(FriseSource source, Action? back = null, bool onlyChanged = false)
     {
         if (source.Kind != this.source.Kind || source.Id != this.source.Id) selection.Clear();
         this.source = source;
         this.back = back;
         again = null;
+        if (!onlyChanged) shownBuckets = null; // une vérification automatique lancée entre-temps relira tout, elle aussi
         var query = Query();
         var g = ++generation;
         SortButton.Visibility = Visibility.Visible;
@@ -196,9 +202,13 @@ public sealed partial class FriseView : UserControl
             var api = Immich.Current!;
             await api.ConnectAsync();
             var buckets = await api.BucketsAsync(query);
+            if (g != generation) return;
             var loaded = new Month[buckets.Length];
-            int done = 0;
-            await Parallel.ForEachAsync(Enumerable.Range(0, buckets.Length),
+            var signature = Signature(buckets);
+            var kept = Frise.Same(onlyChanged && same && shownBuckets is { } shown ? shown : [], signature);
+            for (int i = 0; i < kept.Length; i++) if (kept[i] >= 0) loaded[i] = months[kept[i]];
+            int done = kept.Count(k => k >= 0);
+            await Parallel.ForEachAsync(Enumerable.Range(0, buckets.Length).Where(i => kept[i] < 0),
                 new ParallelOptions { MaxDegreeOfParallelism = 6 }, async (i, _) =>
                 {
                     var b = await api.BucketAsync(query, buckets[i].TimeBucket);
@@ -215,7 +225,17 @@ public sealed partial class FriseView : UserControl
             if (source.Kind == "locked") foreach (var m in loaded) Thumbs.Private.UnionWith(m.Ids);
             Show(loaded);
             shownQuery = query;
-            if (cacheFile is not null) File.WriteAllText(cacheFile, JsonSerializer.Serialize(loaded));
+            shownBuckets = signature;
+            if (cacheFile is { } file)
+            {
+                // Hors du fil de l'interface ; seulement si c'est encore la dernière frise, et le même compte.
+                var n = ++saves;
+                _ = Task.Run(() =>
+                {
+                    try { Fichiers.Write(file, JsonSerializer.Serialize(loaded), () => n == Volatile.Read(ref saves) && ReferenceEquals(Immich.Current, api)); }
+                    catch (Exception ex) { Log.Write(ex); } // pas de cache : la frise viendra du serveur au prochain démarrage
+                });
+            }
             if (source.Kind == "timeline" && Prefs.Current.ShowMemories) await ShowMemoriesAsync(g);
         }
         catch (Exception ex) { if (g == generation) Fail(ex, !nothing); }
@@ -605,6 +625,7 @@ public sealed partial class FriseView : UserControl
             await action(Immich.Current!, ids);
             selection.Drop(ids); // clic droit sur une photo pas cochée : les photos cochées le restent
             if (reload) Reload();
+            else shownBuckets = null; // changé ici sans relire la frise : la prochaine vérification relira tous les mois
             return true;
         }
         catch (SessionExpiredException) when (source.Kind == "locked") { await Dialogs.ErrorAsync(new IrisException(Relocked)); }

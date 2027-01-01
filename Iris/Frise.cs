@@ -59,6 +59,14 @@ public static class Frise
         return rows;
     }
 
+    /// Pour chaque mois du serveur : la place du même mois, avec autant de photos, dans la frise affichée ; -1 s'il est nouveau ou changé.
+    public static int[] Same(IReadOnlyList<(string Key, int Count)> shown, IReadOnlyList<(string Key, int Count)> now)
+    {
+        var at = new Dictionary<(string, int), int>();
+        for (int i = 0; i < shown.Count; i++) at[shown[i]] = i;
+        return [.. now.Select(b => at.GetValueOrDefault(b, -1))];
+    }
+
     /// La ligne qui se trouve à la hauteur y (tops : le haut de chaque ligne).
     public static int RowAt(double[] tops, double y)
     {

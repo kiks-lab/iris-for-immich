@@ -5,7 +5,7 @@ namespace Iris;
 
 /// Sauvegarde de dossiers du PC : les nouvelles photos et vidéos partent seules vers Immich, par la file des Envois
 /// (empreinte, doublons sautés). Vérification peu après le démarrage, toutes les 5 minutes, et 15 s après
-/// l'arrivée d'un fichier dans un dossier suivi. Par défaut, seulement par l'adresse de la maison.
+/// l'arrivée ou la modification d'un fichier dans un dossier suivi. Par défaut, seulement par l'adresse de la maison.
 /// Utilisée seulement depuis le fil de l'interface (sauf la recherche des fichiers, faite à part).
 static class Sauvegarde
 {
@@ -54,9 +54,16 @@ static class Sauvegarde
         {
             try
             {
-                var w = new FileSystemWatcher(folder) { IncludeSubdirectories = true };
+                var w = new FileSystemWatcher(folder)
+                {
+                    IncludeSubdirectories = true,
+                    // DirectoryName : un dossier entier déposé ou renommé.
+                    NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.LastWrite | NotifyFilters.Size,
+                };
                 w.Created += OnChanged;
                 w.Renamed += OnChanged;
+                // Modifié sur place : les photos et vidéos seulement (un journal écrit sans arrêt repousserait toujours la vérification).
+                w.Changed += (s, e) => { if (Uploader.IsMedia(e.FullPath)) OnChanged(s, e); };
                 w.EnableRaisingEvents = true;
                 watchers.Add(w);
             }
@@ -150,7 +157,7 @@ static class Sauvegarde
         try
         {
             Directory.CreateDirectory(Immich.DataDir);
-            File.WriteAllText(StateFile, JsonSerializer.Serialize(done));
+            Fichiers.Write(StateFile, JsonSerializer.Serialize(done));
         }
         catch (Exception ex) { Log.Write(ex); }
     }

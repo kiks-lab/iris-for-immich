@@ -8,7 +8,7 @@
   IgnorableNamespaces="uap uap5 rescap">
 
   <!-- Publisher doit être exactement le nom du certificat qui signe le paquet. -->
-  <Identity Name="kiks-lab.Iris" Publisher="CN=kiks-lab (Iris)" Version="1.13.0.0" />
+  <Identity Name="kiks-lab.Iris" Publisher="CN=kiks-lab (Iris)" Version="1.13.1.0" />
 
   <Properties>
     <DisplayName>Iris</DisplayName>

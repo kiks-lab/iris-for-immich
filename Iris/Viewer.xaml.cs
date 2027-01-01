@@ -250,9 +250,14 @@ public sealed partial class Viewer : UserControl
     }
 
     // L'original, ouvert par Windows. Dossier verrouillé : en mémoire seulement, rien sur le disque.
-    static async Task<Microsoft.UI.Xaml.Media.Imaging.BitmapImage> OriginalAsync(Asset a, CancellationToken ct) =>
-        await Thumbs.ToBitmapAsync(a.Visibility == "locked" ? await Immich.Current!.OriginalAsync(a.Id, ct)
-            : await File.ReadAllBytesAsync(await Transfer.OriginalPathAsync(a.Id), ct));
+    static async Task<Microsoft.UI.Xaml.Media.Imaging.BitmapImage> OriginalAsync(Asset a, CancellationToken ct)
+    {
+        if (a.Visibility == "locked") return await Thumbs.ToBitmapAsync(await Immich.Current!.OriginalAsync(a.Id, ct));
+        var path = await Transfer.OriginalPathAsync(a.Id);
+        ct.ThrowIfCancellationRequested(); // une autre photo est affichée : rien à ouvrir
+        await using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete, 1 << 16, useAsync: true);
+        return await Thumbs.ToBitmapAsync(file);
+    }
 
     void OnZoomerSizeChanged(object sender, SizeChangedEventArgs e)
     {

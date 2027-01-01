@@ -95,7 +95,7 @@ public sealed class Prefs
     public void Save()
     {
         Directory.CreateDirectory(Immich.DataDir);
-        File.WriteAllText(File_, JsonSerializer.Serialize(this));
+        Fichiers.Write(File_, JsonSerializer.Serialize(this));
         Changed?.Invoke();
     }
 

@@ -29,7 +29,7 @@ public static class Langue
     public static void Save(string choice)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(File_)!);
-        File.WriteAllText(File_, choice);
+        Fichiers.Write(File_, choice);
     }
 
     static string Read()

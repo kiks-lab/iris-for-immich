@@ -5,10 +5,16 @@ namespace Iris;
 /// La liste des nouveautés, montrée une fois après chaque mise à jour (et dans Paramètres).
 static class Nouveautes
 {
-    public const string Version = "1.13.0";
+    public const string Version = "1.13.1";
 
     // L'anglais commence à la première version publiée ; l'histoire d'avant reste en français.
     const string English = """
+        Version 1.13.1: sturdier and lighter.
+        • Settings, pending uploads and backup state survive a crash or a power cut.
+        • New photos from another device: Iris only reloads the months that changed.
+        • Backup: a photo edited in place in a backed-up folder is noticed within seconds.
+        • Signing out no longer waits for a large video to be read. Zooming uses less memory.
+
         Version 1.13.0: Iris speaks English.
         • Iris follows the language of Windows: French on a French PC, English everywhere else.
         • To choose it yourself: Settings → Iris → Language.
@@ -38,6 +44,12 @@ static class Nouveautes
         """;
 
     const string Text = """
+        Version 1.13.1 : plus solide et plus légère.
+        • Réglages, envois en attente et état de la sauvegarde résistent à un plantage ou à une coupure de courant.
+        • Nouvelles photos d'un autre appareil : Iris ne relit que les mois qui ont changé.
+        • Sauvegarde : une photo modifiée sur place dans un dossier suivi est repérée en quelques secondes.
+        • Se déconnecter n'attend plus la fin de la lecture d'une grosse vidéo. Le zoom prend moins de mémoire.
+
         Version 1.13.0 : Iris parle aussi anglais.
         • Iris suit la langue de Windows : français sur un PC en français, anglais ailleurs.
         • Pour choisir toi-même : Paramètres → Iris → Langue.

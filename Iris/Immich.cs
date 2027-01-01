@@ -182,7 +182,7 @@ public sealed class Immich
     }
 
     static void Save(string[] urls, string email) =>
-        File.WriteAllText(SavedFile, JsonSerializer.Serialize(new Saved(urls, email, Reseau.Networks), Json));
+        Fichiers.Write(SavedFile, JsonSerializer.Serialize(new Saved(urls, email, Reseau.Networks), Json));
 
     static Saved? ReadSaved()
     {
@@ -205,7 +205,7 @@ public sealed class Immich
         if (url is null) throw new IrisException(Silent(unknown, moved));
         var turn = Reseau.Turn;
         using var http = Reseau.Client(url, TimeSpan.FromSeconds(30)); // la garde revérifie avant le mot de passe
-        var res = await http.PostAsJsonAsync(url + "/api/auth/login", new { email, password });
+        using var res = await http.PostAsJsonAsync(url + "/api/auth/login", new { email, password });
         if (res.StatusCode == HttpStatusCode.Unauthorized)
             throw new IrisException(Tr("E-mail ou mot de passe incorrect.", "Wrong email or password."));
         if (!res.IsSuccessStatusCode)
@@ -261,13 +261,13 @@ public sealed class Immich
         Expire();
         File.Delete(SavedFile);
         Reseau.Forget();
-        File.Delete(Path.Combine(DataDir, "frise.json"));
+        Fichiers.Delete(Path.Combine(DataDir, "frise.json"));
     }
 
     /// Ferme la session sur le serveur : son jeton ne marche plus. Sans insister si le serveur ne répond pas.
     public async Task LogoutAsync()
     {
-        try { await Send(HttpMethod.Post, "auth/logout", null).WaitAsync(TimeSpan.FromSeconds(5)); }
+        try { await SendAsync(HttpMethod.Post, "auth/logout", null).WaitAsync(TimeSpan.FromSeconds(5)); }
         catch (Exception) { }
     }
 
@@ -310,38 +310,52 @@ public sealed class Immich
 
     async Task<T?> Get<T>(string path, HttpClient? client = null)
     {
-        var res = await (client ?? await Http()).GetAsync(path);
+        using var res = await (client ?? await Http()).GetAsync(path);
         if (res.StatusCode == HttpStatusCode.Unauthorized) throw new SessionExpiredException();
         res.EnsureSuccessStatusCode();
         return await res.Content.ReadFromJsonAsync<T>(Json);
     }
 
-    async Task<HttpResponseMessage> Send(HttpMethod method, string path, object? body)
+    /// Une demande dont la réponse ne sert pas.
+    async Task SendAsync(HttpMethod method, string path, object? body)
     {
-        var res = await (await Http()).SendAsync(new HttpRequestMessage(method, path) { Content = body is null ? null : JsonContent.Create(body) });
+        using var res = await AnswerAsync(method, path, body);
+    }
+
+    async Task<T> SendJsonAsync<T>(HttpMethod method, string path, object? body)
+    {
+        using var res = await AnswerAsync(method, path, body);
+        return (await res.Content.ReadFromJsonAsync<T>(Json))!;
+    }
+
+    // La réponse acceptée par le serveur : à celui qui la reçoit de la fermer.
+    async Task<HttpResponseMessage> AnswerAsync(HttpMethod method, string path, object? body)
+    {
+        using var request = new HttpRequestMessage(method, path) { Content = body is null ? null : JsonContent.Create(body) };
+        var res = await (await Http()).SendAsync(request);
+        if (res.IsSuccessStatusCode) return res;
+        res.Dispose();
         if (res.StatusCode == HttpStatusCode.Unauthorized) throw new SessionExpiredException();
-        if (!res.IsSuccessStatusCode)
-            throw new IrisException(Tr($"Le serveur a refusé l'opération (erreur {(int)res.StatusCode}).", $"The server refused the operation (error {(int)res.StatusCode})."));
-        return res;
+        throw new IrisException(Tr($"Le serveur a refusé l'opération (erreur {(int)res.StatusCode}).", $"The server refused the operation (error {(int)res.StatusCode})."));
     }
 
     // Immich 4.0 remplace les PUT de mise à jour par des PATCH.
     HttpMethod Update => major >= 4 ? HttpMethod.Patch : HttpMethod.Put;
 
     // ---- Photos : favori, archive, corbeille ----
-    public Task SetFavoriteAsync(IEnumerable<string> ids, bool value) => Send(Update, "assets", new { ids, isFavorite = value });
-    public Task SetVisibilityAsync(IEnumerable<string> ids, string visibility) => Send(Update, "assets", new { ids, visibility });
-    public Task TrashAsync(IEnumerable<string> ids) => Send(HttpMethod.Delete, "assets", new { ids, force = false });
-    public Task RestoreAsync(IEnumerable<string> ids) => Send(HttpMethod.Post, "trash/restore/assets", new { ids });
+    public Task SetFavoriteAsync(IEnumerable<string> ids, bool value) => SendAsync(Update, "assets", new { ids, isFavorite = value });
+    public Task SetVisibilityAsync(IEnumerable<string> ids, string visibility) => SendAsync(Update, "assets", new { ids, visibility });
+    public Task TrashAsync(IEnumerable<string> ids) => SendAsync(HttpMethod.Delete, "assets", new { ids, force = false });
+    public Task RestoreAsync(IEnumerable<string> ids) => SendAsync(HttpMethod.Post, "trash/restore/assets", new { ids });
 
     /// Tout ce qui est à la corbeille revient dans la photothèque.
-    public Task RestoreAllAsync() => Send(HttpMethod.Post, "trash/restore", null);
+    public Task RestoreAllAsync() => SendAsync(HttpMethod.Post, "trash/restore", null);
 
     /// Efface pour de bon tout ce qui est à la corbeille (dossier verrouillé compris) ; rend le nombre d'éléments. Irréversible.
     public async Task<int> EmptyTrashAsync() =>
-        (await (await Send(HttpMethod.Post, "trash/empty", null)).Content.ReadFromJsonAsync<TrashCount>(Json))!.Count;
+        (await SendJsonAsync<TrashCount>(HttpMethod.Post, "trash/empty", null)).Count;
 
-    public Task SetDescriptionAsync(string id, string text) => Send(Update, "assets/" + id, new { description = text });
+    public Task SetDescriptionAsync(string id, string text) => SendAsync(Update, "assets/" + id, new { description = text });
 
     // ---- Serveur (page Paramètres) ----
     public async Task<Dictionary<string, bool>> FeaturesAsync() => (await Get<Dictionary<string, bool>>("server/features"))!;
@@ -351,17 +365,17 @@ public sealed class Immich
     public async Task<Album[]> AlbumsOfAsync(string assetId) => (await Get<Album[]>("albums?assetId=" + assetId))!;
     public async Task<Album[]> AlbumsAsync() => (await Get<Album[]>("albums"))!;
     public async Task<Album> CreateAlbumAsync(string name, IEnumerable<string> ids) =>
-        (await (await Send(HttpMethod.Post, "albums", new { albumName = name, assetIds = ids })).Content.ReadFromJsonAsync<Album>(Json))!;
+        await SendJsonAsync<Album>(HttpMethod.Post, "albums", new { albumName = name, assetIds = ids });
     public async Task<Album> AlbumAsync(string id) => (await Get<Album>("albums/" + id))!;
     /// changes : albumName, description, albumThumbnailAssetId. (Ici, Immich 3 veut déjà PATCH.)
-    public Task EditAlbumAsync(string id, object changes) => Send(HttpMethod.Patch, "albums/" + id, changes);
+    public Task EditAlbumAsync(string id, object changes) => SendAsync(HttpMethod.Patch, "albums/" + id, changes);
     /// L'album seulement : ses photos restent.
-    public Task DeleteAlbumAsync(string id) => Send(HttpMethod.Delete, "albums/" + id, null);
-    public Task LeaveAlbumAsync(string id, string me) => Send(HttpMethod.Delete, $"albums/{id}/user/{me}", null);
+    public Task DeleteAlbumAsync(string id) => SendAsync(HttpMethod.Delete, "albums/" + id, null);
+    public Task LeaveAlbumAsync(string id, string me) => SendAsync(HttpMethod.Delete, $"albums/{id}/user/{me}", null);
     /// Renvoie les photos refusées par Immich (celles déjà dans l'album ne comptent pas) : à vérifier avant de retirer quoi que ce soit ailleurs.
     public async Task<string[]> AddToAlbumAsync(string albumId, IEnumerable<string> ids) =>
-        [.. (await (await Send(HttpMethod.Put, $"albums/{albumId}/assets", new { ids })).Content.ReadFromJsonAsync<BulkResult[]>(Json))!.Where(r => !r.Success && r.Error != "duplicate").Select(r => r.Id)];
-    public Task RemoveFromAlbumAsync(string albumId, IEnumerable<string> ids) => Send(HttpMethod.Delete, $"albums/{albumId}/assets", new { ids });
+        [.. (await SendJsonAsync<BulkResult[]>(HttpMethod.Put, $"albums/{albumId}/assets", new { ids })).Where(r => !r.Success && r.Error != "duplicate").Select(r => r.Id)];
+    public Task RemoveFromAlbumAsync(string albumId, IEnumerable<string> ids) => SendAsync(HttpMethod.Delete, $"albums/{albumId}/assets", new { ids });
 
     // ---- Personnes ----
     /// hidden : seulement les personnes masquées, au lieu des autres.
@@ -375,19 +389,18 @@ public sealed class Immich
             if (p.HasNextPage != true || p.People.Length == 0) return all;
         }
     }
-    public Task RenamePersonAsync(string id, string name) => Send(Update, "people/" + id, new { name });
-    public Task HidePersonAsync(string id, bool hidden) => Send(Update, "people/" + id, new { isHidden = hidden });
+    public Task RenamePersonAsync(string id, string name) => SendAsync(Update, "people/" + id, new { name });
+    public Task HidePersonAsync(string id, bool hidden) => SendAsync(Update, "people/" + id, new { isHidden = hidden });
     /// Fusionne « from » dans « into » : les visages de « from » passent à « into ».
-    public Task MergePersonAsync(string into, string from) => Send(HttpMethod.Post, $"people/{into}/merge", new { ids = new[] { from } });
+    public Task MergePersonAsync(string into, string from) => SendAsync(HttpMethod.Post, $"people/{into}/merge", new { ids = new[] { from } });
 
     // ---- Envoi et export ----
 
     /// Parmi ces fichiers (clé → empreinte SHA-1), ceux que le serveur a déjà (clé → identifiant de la photo, et si elle est à la corbeille).
     public async Task<Dictionary<string, (string? Id, bool Trashed)>> AlreadyOnServerAsync(IReadOnlyDictionary<string, string> sha1ByKey)
     {
-        var res = await Send(HttpMethod.Post, "assets/bulk-upload-check",
+        var body = await SendJsonAsync<CheckResponse>(HttpMethod.Post, "assets/bulk-upload-check",
             new { assets = sha1ByKey.Select(kv => new { id = kv.Key, checksum = kv.Value }) });
-        var body = (await res.Content.ReadFromJsonAsync<CheckResponse>(Json))!;
         return body.Results.Where(r => r.Action == "reject").ToDictionary(r => r.Id, r => (r.AssetId, r.IsTrashed));
     }
 
@@ -404,7 +417,7 @@ public sealed class Immich
             { new StringContent(file.LastWriteTimeUtc.ToString("o")), "fileModifiedAt" },
             { new StringContent(file.Name), "filename" },
         };
-        var res = await (await Slow()).PostAsync("assets", form, ct);
+        using var res = await (await Slow()).PostAsync("assets", form, ct);
         if (res.StatusCode == HttpStatusCode.Unauthorized) throw new SessionExpiredException();
         if (res.StatusCode == HttpStatusCode.RequestEntityTooLarge)
             throw new IrisException(urls.Any(IsHome)
@@ -489,8 +502,7 @@ public sealed class Immich
         // Pas de champ à null : le serveur refuse « password: null ».
         if (!string.IsNullOrEmpty(o.Password)) body["password"] = o.Password;
         if (o.Expires is { } e) body["expiresAt"] = e.UtcDateTime.ToString("o");
-        var res = await Send(HttpMethod.Post, "shared-links", body);
-        return ShareUrl((await res.Content.ReadFromJsonAsync<SharedLink>(Json))!.Key, null);
+        return ShareUrl((await SendJsonAsync<SharedLink>(HttpMethod.Post, "shared-links", body)).Key, null);
     }
 
     // ---- Recherche et souvenirs ----
@@ -520,10 +532,7 @@ public sealed class Immich
             else filter[q.Mode] = new { like = $"%{q.Text}%" }; // originalFileName, description, originalPath
         }
         if (smart) // classée par pertinence : les 250 meilleures suffisent
-        {
-            var res = await Send(HttpMethod.Post, "search/smart", new { query = q.Text, language = En ? "en" : "fr", size = 250, filter });
-            return (await res.Content.ReadFromJsonAsync<SearchResult>(Json))!.Assets.Items;
-        }
+            return (await SendJsonAsync<SearchResult>(HttpMethod.Post, "search/smart", new { query = q.Text, language = En ? "en" : "fr", size = 250, filter })).Assets.Items;
         return await FilterAsync(filter);
     }
 
@@ -538,8 +547,7 @@ public sealed class Immich
             var size = Math.Min(1000, max - all.Count);
             var orderBy = new { field = order, direction = "desc" };
             object body = cursor is null ? new { size, orderBy, filter, withExif = exif } : new { size, orderBy, filter, withExif = exif, cursor };
-            var res = await Send(HttpMethod.Post, "search/metadata", body);
-            var page = (await res.Content.ReadFromJsonAsync<SearchResult>(Json))!.Assets;
+            var page = (await SendJsonAsync<SearchResult>(HttpMethod.Post, "search/metadata", body)).Assets;
             all.AddRange(page.Items);
             cursor = page.NextCursor;
         } while (cursor is not null && all.Count < max);
@@ -556,12 +564,11 @@ public sealed class Immich
 
     /// Photos au hasard (« Mélanger »).
     public async Task<Asset[]> RandomAsync(int size) =>
-        (await (await Send(HttpMethod.Post, "search/random", new { size })).Content.ReadFromJsonAsync<Asset[]>(Json))!;
+        await SendJsonAsync<Asset[]>(HttpMethod.Post, "search/random", new { size });
 
     /// Les photos qui ressemblent à celle-ci (recherche intelligente d'Immich partie d'une photo), la plus proche d'abord.
     public async Task<Asset[]> SimilarAsync(string id) =>
-        (await (await Send(HttpMethod.Post, "search/smart", new { queryAssetId = id, size = 250, filter = Library() }))
-            .Content.ReadFromJsonAsync<SearchResult>(Json))!.Assets.Items;
+        (await SendJsonAsync<SearchResult>(HttpMethod.Post, "search/smart", new { queryAssetId = id, size = 250, filter = Library() })).Assets.Items;
 
     /// Le texte qu'Immich a lu dans la photo (vide tant que son OCR n'est pas passé dessus).
     public async Task<OcrBox[]> OcrAsync(string id) => await Get<OcrBox[]>($"assets/{id}/ocr") ?? [];
@@ -584,7 +591,7 @@ public sealed class Immich
     /// Fusion officielle des doublons : Immich reporte les infos des copies (albums, favori…) sur les photos gardées,
     /// puis met les copies à la corbeille.
     public Task ResolveDuplicatesAsync(IEnumerable<(string Group, string[] Keep, string[] Trash)> groups) =>
-        Send(HttpMethod.Post, "duplicates/resolve",
+        SendAsync(HttpMethod.Post, "duplicates/resolve",
             new { groups = groups.Select(g => new { duplicateId = g.Group, keepAssetIds = g.Keep, trashAssetIds = g.Trash }) });
 
     /// Date et heure de prise de vue, à l'heure de l'endroit : chaque photo garde son fuseau.
@@ -594,17 +601,17 @@ public sealed class Immich
         await Parallel.ForEachAsync(ids, new ParallelOptions { MaxDegreeOfParallelism = 8 }, async (id, _) =>
             offsets[id] = Frise.OffsetOf((await AssetAsync(id)).ExifInfo?.TimeZone, local));
         foreach (var same in offsets.GroupBy(o => o.Value, o => o.Key))
-            await Send(Update, "assets", new { ids = same.ToArray(),
+            await SendAsync(Update, "assets", new { ids = same.ToArray(),
                 dateTimeOriginal = new DateTimeOffset(local, same.Key).ToString("yyyy-MM-dd'T'HH:mm:ss.fffzzz", System.Globalization.CultureInfo.InvariantCulture) });
     }
 
     /// Lieu de prise de vue.
     public Task SetLocationAsync(IEnumerable<string> ids, double latitude, double longitude) =>
-        Send(Update, "assets", new { ids, latitude, longitude });
+        SendAsync(Update, "assets", new { ids, latitude, longitude });
 
     /// Nombre de photos qui répondent à un filtre (sans les télécharger).
     public async Task<int> CountAsync(Dictionary<string, object> filter) =>
-        (await (await Send(HttpMethod.Post, "search/statistics", new { filter })).Content.ReadFromJsonAsync<SearchCount>(Json))!.Total;
+        (await SendJsonAsync<SearchCount>(HttpMethod.Post, "search/statistics", new { filter })).Total;
 
     // ---- Dossier verrouillé ----
     public async Task<AuthStatus> AuthStatusAsync() => (await Get<AuthStatus>("auth/status"))!;
@@ -612,36 +619,39 @@ public sealed class Immich
     /// Choisit le code du dossier verrouillé (la première fois).
     public async Task SetupPinAsync(string pin)
     {
-        var res = await (await Http()).PostAsJsonAsync("auth/pin-code", new { pinCode = pin });
+        using var res = await (await Http()).PostAsJsonAsync("auth/pin-code", new { pinCode = pin });
         if (!res.IsSuccessStatusCode) throw new IrisException(Tr($"Code refusé par le serveur (erreur {(int)res.StatusCode}) : il faut 6 chiffres.", $"PIN refused by the server (error {(int)res.StatusCode}): it must be 6 digits."));
     }
 
     /// Faux si le code est faux (sans déconnecter Iris : un mauvais code n'est pas une session expirée).
-    public async Task<bool> TryUnlockAsync(string pin) =>
-        (await (await Http()).PostAsJsonAsync("auth/session/unlock", new { pinCode = pin })).IsSuccessStatusCode;
+    public async Task<bool> TryUnlockAsync(string pin)
+    {
+        using var res = await (await Http()).PostAsJsonAsync("auth/session/unlock", new { pinCode = pin });
+        return res.IsSuccessStatusCode;
+    }
 
-    public Task LockAsync() => Send(HttpMethod.Post, "auth/session/lock", null);
+    public Task LockAsync() => SendAsync(HttpMethod.Post, "auth/session/lock", null);
 
     // ---- Étiquettes ----
-    public Task DeleteTagAsync(string id) => Send(HttpMethod.Delete, "tags/" + id, null);
+    public Task DeleteTagAsync(string id) => SendAsync(HttpMethod.Delete, "tags/" + id, null);
     /// Crée les étiquettes qui manquent et les renvoie toutes.
     public async Task<Tag[]> UpsertTagsAsync(IEnumerable<string> names) =>
-        (await (await Send(HttpMethod.Put, "tags", new { tags = names })).Content.ReadFromJsonAsync<Tag[]>(Json))!;
+        await SendJsonAsync<Tag[]>(HttpMethod.Put, "tags", new { tags = names });
     public Task TagAssetsAsync(IEnumerable<string> tagIds, IEnumerable<string> assetIds) =>
-        Send(HttpMethod.Put, "tags/assets", new { tagIds, assetIds });
+        SendAsync(HttpMethod.Put, "tags/assets", new { tagIds, assetIds });
 
     // ---- Clés API ----
     public async Task<ApiKey[]> ApiKeysAsync() => (await Get<ApiKey[]>("api-keys"))!;
     /// Crée une clé et rend son secret.
     public async Task<string> CreateApiKeyAsync(string name, string[] permissions) =>
-        (await (await Send(HttpMethod.Post, "api-keys", new { name, permissions })).Content.ReadFromJsonAsync<NewApiKey>(Json))!.Secret;
-    public Task EditApiKeyAsync(string id, string name, string[] permissions) => Send(Update, "api-keys/" + id, new { name, permissions });
-    public Task DeleteApiKeyAsync(string id) => Send(HttpMethod.Delete, "api-keys/" + id, null);
+        (await SendJsonAsync<NewApiKey>(HttpMethod.Post, "api-keys", new { name, permissions })).Secret;
+    public Task EditApiKeyAsync(string id, string name, string[] permissions) => SendAsync(Update, "api-keys/" + id, new { name, permissions });
+    public Task DeleteApiKeyAsync(string id) => SendAsync(HttpMethod.Delete, "api-keys/" + id, null);
 
     // ---- Liens de partage ----
     public async Task<SharedLinkInfo[]> SharedLinksAsync() => (await Get<SharedLinkInfo[]>("shared-links"))!;
-    public Task DeleteSharedLinkAsync(string id) => Send(HttpMethod.Delete, "shared-links/" + id, null);
-    public Task EditSharedLinkAsync(string id, Dictionary<string, object?> changes) => Send(HttpMethod.Patch, "shared-links/" + id, changes);
+    public Task DeleteSharedLinkAsync(string id) => SendAsync(HttpMethod.Delete, "shared-links/" + id, null);
+    public Task EditSharedLinkAsync(string id, Dictionary<string, object?> changes) => SendAsync(HttpMethod.Patch, "shared-links/" + id, changes);
 
     /// Adresse publique d'un lien (sur l'adresse publique si elle existe).
     public string ShareUrl(string key, string? slug)
@@ -652,8 +662,8 @@ public sealed class Immich
 
     // ---- Retouches (Immich 3.x, sans toucher à l'original) ----
     public async Task<List<EditStep>> EditsAsync(string id) => [.. (await Get<EditsResponse>($"assets/{id}/edits"))!.Edits];
-    public Task SetEditsAsync(string id, IEnumerable<object> edits) => Send(HttpMethod.Put, $"assets/{id}/edits", new { edits });
-    public Task ClearEditsAsync(string id) => Send(HttpMethod.Delete, $"assets/{id}/edits", null);
+    public Task SetEditsAsync(string id, IEnumerable<object> edits) => SendAsync(HttpMethod.Put, $"assets/{id}/edits", new { edits });
+    public Task ClearEditsAsync(string id) => SendAsync(HttpMethod.Delete, $"assets/{id}/edits", null);
 
     /// Les groupes de photos semblables (détection des doublons d'Immich).
     public async Task<Duplicate[]> DuplicatesAsync() => (await Get<Duplicate[]>("duplicates"))!;
@@ -709,7 +719,7 @@ static class Traces
         {
             if (File.Exists(OwnerFile) && File.ReadAllText(OwnerFile) != account) await ClearAsync();
             Directory.CreateDirectory(Immich.DataDir);
-            File.WriteAllText(OwnerFile, account);
+            Fichiers.Write(OwnerFile, account);
         }
         catch (Exception ex) { Log.Write(ex); }
     }
@@ -724,7 +734,7 @@ static class Traces
                 try { Directory.Delete(dir, true); } catch (Exception) { } // déjà vide
             Transfer.ClearOriginals();
             foreach (var file in new[] { OwnerFile, Path.Combine(Immich.DataDir, "frise.json") })
-                try { File.Delete(file); } catch (Exception) { } // déjà absent
+                try { Fichiers.Delete(file); } catch (Exception) { } // déjà absent
         });
     }
 }
